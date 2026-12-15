@@ -6,6 +6,14 @@
   <title>College-Town Home Prices</title>
   <!-- An empty icon, so the browser doesn't log an error looking for favicon.ico -->
   <link rel="icon" href="data:,">
+  <script>
+    // Apply a saved theme before the page paints, so there is no flash. With no saved choice,
+    // the page follows the operating system's setting (see the prefers-color-scheme rules below).
+    try {
+      var savedTheme = localStorage.getItem('theme');
+      if (savedTheme === 'light' || savedTheme === 'dark') document.documentElement.setAttribute('data-theme', savedTheme);
+    } catch (e) { /* storage blocked: follow the operating system */ }
+  </script>
   <style>
     :root {
       color-scheme: light;
@@ -109,11 +117,27 @@
     .qchart .slope-same { stroke: var(--grid); stroke-width: 2; }
     .qchart .slope-moved { stroke: var(--bar); stroke-width: 2.5; }
     .qchart .slope-head { fill: var(--text-primary); font-size: 13px; font-weight: 600; }
+    .topbar { display: flex; justify-content: flex-end; }
+    .theme-toggle {
+      font: inherit;
+      font-size: 0.9375rem;
+      padding: 0.3rem 0.75rem;
+      border: 1px solid var(--grid);
+      border-radius: 4px;
+      background: var(--surface);
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+    .theme-toggle[aria-pressed="true"] { border-color: var(--bar); }
+    .theme-toggle:focus-visible { outline: 2px solid var(--bar); outline-offset: 2px; }
     footer { margin-top: 3rem; font-size: 0.875rem; color: var(--text-secondary); }
   </style>
 </head>
 <body>
   <main>
+    <div class="topbar">
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false">Dark mode</button>
+    </div>
     <h1>Home prices in college towns</h1>
     <p>Median sale price of homes sold in each city of the College-town home sales dataset.</p>
     <p class="note" id="rule">Loading data…</p>
@@ -1438,6 +1462,33 @@
       .catch(err => {
         document.getElementById('rule').textContent = 'Could not load the data: ' + err.message;
       });
+  </script>
+
+  <script>
+    // Light and dark mode. The choice is saved in this browser. Without a saved choice, the page follows
+    // the operating system. Charts and tables use theme colors from CSS, so they update without a redraw.
+    (function () {
+      const root = document.documentElement;
+      const btn = document.getElementById('theme-toggle');
+      const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+
+      const isDark = () => (root.dataset.theme ? root.dataset.theme === 'dark' : systemDark.matches);
+
+      function showState() {
+        btn.setAttribute('aria-pressed', String(isDark()));
+      }
+
+      btn.addEventListener('click', () => {
+        const next = isDark() ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        try { localStorage.setItem('theme', next); } catch (e) { /* storage blocked: the choice lasts this visit */ }
+        showState();
+      });
+
+      // When the operating system changes and there is no saved choice, the page follows it.
+      systemDark.addEventListener('change', showState);
+      showState();
+    })();
   </script>
 </body>
 </html>
