@@ -15,6 +15,7 @@
     } catch (e) { /* storage blocked: follow the operating system */ }
   </script>
   <style>
+    *, *::before, *::after { box-sizing: border-box; }
     :root {
       color-scheme: light;
       --surface: #fcfcfb;
@@ -152,6 +153,28 @@
       cursor: pointer;
     }
     .theme-toggle:focus-visible { outline: 2px solid var(--bar); outline-offset: 2px; }
+    @media (max-width: 600px) {
+      .table-wrap { overflow: visible; }
+      .table-wrap table, .table-wrap tbody, .table-wrap tr, .table-wrap td { display: block; width: 100%; }
+      .table-wrap thead { display: none; }
+      .table-wrap tr { border-bottom: 1px solid var(--grid); padding: 0.5rem 0; }
+      .table-wrap td { border: none; padding: 0.15rem 0; text-align: right; overflow-wrap: anywhere; }
+      .table-wrap td::before {
+        content: attr(data-label);
+        float: left;
+        font-weight: 600;
+        color: var(--text-secondary);
+        padding-right: 0.75rem;
+      }
+      .table-wrap td:first-child { text-align: left; font-weight: 600; font-size: 1rem; }
+      .table-wrap td:first-child::before { content: none; }
+      /* The city table keeps its headings, because they hold the sort buttons. */
+      #city-table thead { display: block; }
+      #city-table thead tr { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; border: none; padding: 0.25rem 0; }
+      #city-table th { display: block; border: none; padding: 0; }
+      #city-table th.num .sort-btn { justify-content: flex-start; width: auto; }
+      #city-table td:first-child { text-align: left; }
+    }
     footer { margin-top: 3rem; font-size: 0.875rem; color: var(--text-secondary); }
   </style>
 </head>
@@ -1167,6 +1190,7 @@
         tr.innerHTML = `<td>${c.name}</td><td class="num">${fmtInt(c.count)}</td><td class="num">${fmtMoney(c.median)}</td>`;
         tbody.appendChild(tr);
       }
+      labelRows(tbody);
       updateSortHeaders();
     }
 
@@ -1191,6 +1215,14 @@
       return names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
     }
 
+    // On phones each row shows its column names beside the values, so the labels come from the table heading.
+    function labelRows(tbody) {
+      const heads = [...tbody.closest('table').querySelectorAll('thead th')].map(th => th.textContent.trim());
+      for (const tr of tbody.querySelectorAll('tr')) {
+        [...tr.children].forEach((td, i) => { td.dataset.label = heads[i] || ''; });
+      }
+    }
+
     function fillBody(id, rows) {
       const tbody = document.getElementById(id);
       tbody.textContent = '';
@@ -1204,6 +1236,7 @@
         });
         tbody.appendChild(tr);
       }
+      labelRows(tbody);
     }
 
     // Horizontal bars. Labels sit above each bar so long campus names still fit on a phone.
