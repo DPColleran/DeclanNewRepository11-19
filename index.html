@@ -128,7 +128,6 @@
       color: var(--text-primary);
       cursor: pointer;
     }
-    .theme-toggle[aria-pressed="true"] { border-color: var(--bar); }
     .theme-toggle:focus-visible { outline: 2px solid var(--bar); outline-offset: 2px; }
     footer { margin-top: 3rem; font-size: 0.875rem; color: var(--text-secondary); }
   </style>
@@ -136,7 +135,7 @@
 <body>
   <main>
     <div class="topbar">
-      <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false">Dark mode</button>
+      <button type="button" class="theme-toggle" id="theme-toggle">Dark Mode</button>
     </div>
     <h1>Home prices in college towns</h1>
     <p>Median sale price of homes sold in each city of the College-town home sales dataset.</p>
@@ -1575,8 +1574,9 @@
 
       const isDark = () => (root.dataset.theme ? root.dataset.theme === 'dark' : systemDark.matches);
 
+      // The label names the mode the button will switch to.
       function showState() {
-        btn.setAttribute('aria-pressed', String(isDark()));
+        btn.textContent = isDark() ? 'Light Mode' : 'Dark Mode';
       }
 
       btn.addEventListener('click', () => {
