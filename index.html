@@ -46,6 +46,30 @@
       color: var(--text-primary);
     }
     .note { color: var(--text-secondary); }
+    .filters { margin: 1.5rem 0; }
+    .filters-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+      gap: 0.75rem 1rem;
+    }
+    .filters label { display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.9375rem; }
+    .filters select, .filters input {
+      font: inherit;
+      font-weight: 400;
+      padding: 0.35rem 0.5rem;
+      border: 1px solid var(--grid);
+      border-radius: 4px;
+      background: var(--surface);
+      color: var(--text-primary);
+      width: 100%;
+      min-width: 0;
+    }
+    .filters #filter-msg { margin: 0.75rem 0 0; color: var(--text-primary); font-weight: 600; }
+    .key { display: flex; flex-wrap: wrap; gap: 1.5rem 2.5rem; margin: 1.5rem 0 0; }
+    .stat { display: flex; flex-direction: column; }
+    .stat .label { color: var(--text-secondary); font-size: 0.9375rem; }
+    .stat .value { font-size: 1.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .key-empty { width: 100%; margin: 0; }
     figure { margin: 2rem 0; position: relative; }
     figcaption { font-weight: 600; margin-bottom: 0.5rem; }
     #chart svg { display: block; width: 100%; height: auto; overflow: visible; }
@@ -79,6 +103,69 @@
     <p>Median sale price of homes sold in each city of the College-town home sales dataset.</p>
     <p class="note" id="rule">Loading data…</p>
 
+    <section class="filters" aria-labelledby="filters-heading">
+      <h2 id="filters-heading">Filter the sales</h2>
+      <form id="filters" onsubmit="return false">
+        <div class="filters-grid">
+          <label>Campus area
+            <select id="f-campus"></select>
+          </label>
+          <label>City
+            <select id="f-city"></select>
+          </label>
+          <label>Year sold
+            <select id="f-year"></select>
+          </label>
+          <label>Bedrooms
+            <select id="f-beds"></select>
+          </label>
+          <label>Price from ($)
+            <input id="f-min" type="number" inputmode="numeric" min="10000" max="5000000" step="1">
+          </label>
+          <label>Price to ($)
+            <input id="f-max" type="number" inputmode="numeric" min="10000" max="5000000" step="1">
+          </label>
+          <label>Garage
+            <select id="f-garage">
+              <option value="any">Any</option>
+              <option value="yes">Yes</option>
+              <option value="no">No</option>
+              <option value="unknown">Unknown</option>
+            </select>
+          </label>
+          <label>Basement
+            <select id="f-basement">
+              <option value="any">Any</option>
+              <option value="yes">Yes</option>
+              <option value="no">No</option>
+              <option value="unknown">Unknown</option>
+            </select>
+          </label>
+          <label>Fireplace
+            <select id="f-fireplace">
+              <option value="any">Any</option>
+              <option value="yes">Yes</option>
+              <option value="no">No</option>
+              <option value="unknown">Unknown</option>
+            </select>
+          </label>
+        </div>
+        <p id="filter-msg" hidden></p>
+      </form>
+    </section>
+
+    <section class="key" aria-live="polite" aria-label="Key numbers">
+      <div class="stat">
+        <span class="label">Median sale price</span>
+        <span class="value" id="key-median">…</span>
+      </div>
+      <div class="stat">
+        <span class="label">Number of sales</span>
+        <span class="value" id="key-count">…</span>
+      </div>
+      <p class="note key-empty" id="key-empty" hidden>No sales match these filters. Try choosing “All” or “Any” for one of them.</p>
+    </section>
+
     <figure>
       <figcaption>Median sale price by city</figcaption>
       <div id="chart" role="img" aria-label="Horizontal bar chart of median sale price by city. The same values are in the table below."></div>
@@ -104,8 +191,18 @@
   </footer>
 
   <script>
-    // Sales below this price are treated as not real market sales and left out.
-    const MIN_PRICE = 10000;
+    // BEGIN FILTER LOGIC
+    // Pure functions only: no page elements in this block. scripts/check_filters.py relies on this.
+
+    // Price scope. Sales outside it are never counted, whatever the filters say. Both ends are included.
+    const PRICE_MIN = 10000;
+    const PRICE_MAX = 5000000;
+
+    const DEFAULT_FILTERS = {
+      campus: 'all', city: 'all', year: 'all', beds: 'any',
+      min: PRICE_MIN, max: PRICE_MAX,
+      garage: 'any', basement: 'any', fireplace: 'any'
+    };
 
     // Minimal CSV parser (handles quoted fields with commas and "" escapes).
     // Every value stays a string, so zipcode, county_fips and parcel_number keep leading zeros.
@@ -134,8 +231,208 @@
       return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
     }
 
+    // 1 = yes, 0 = no, blank = not reported, which the page shows as Unknown.
+    function yesNoUnknown(raw) {
+      return raw === '1' ? 'yes' : raw === '0' ? 'no' : 'unknown';
+    }
+
+    // One record per CSV row. All rows are kept; the filters decide what is shown.
+    function buildSales(rows) {
+      const header = rows[0];
+      const col = name => header.indexOf(name);
+      const i = {
+        city: col('city'), state: col('state'), univ: col('university'), date: col('sale_date'),
+        price: col('sale_price'), beds: col('beds'), garage: col('has_garage'),
+        basement: col('has_basement'), fireplace: col('has_fireplace')
+      };
+      const sales = [];
+      for (const row of rows.slice(1)) {
+        if (row.length < header.length) continue; // skip blank trailing line
+        sales.push({
+          campus: row[i.univ],
+          city: `${row[i.city]}, ${row[i.state]}`,
+          year: row[i.date].slice(0, 4), // '' when sale_date is blank
+          price: Number(row[i.price]),
+          beds: row[i.beds].trim(),
+          garage: yesNoUnknown(row[i.garage]),
+          basement: yesNoUnknown(row[i.basement]),
+          fireplace: yesNoUnknown(row[i.fireplace])
+        });
+      }
+      return sales;
+    }
+
+    function inScope(sale) {
+      return sale.price >= PRICE_MIN && sale.price <= PRICE_MAX;
+    }
+
+    function matches(sale, f) {
+      if (f.campus !== 'all' && sale.campus !== f.campus) return false;
+      if (f.city !== 'all' && sale.city !== f.city) return false;
+      if (f.year !== 'all' && sale.year !== f.year) return false;
+      if (f.beds !== 'any' && sale.beds !== f.beds) return false;
+      if (f.garage !== 'any' && sale.garage !== f.garage) return false;
+      if (f.basement !== 'any' && sale.basement !== f.basement) return false;
+      if (f.fireplace !== 'any' && sale.fireplace !== f.fireplace) return false;
+      return true;
+    }
+
+    // Sales that pass the price scope and every filter. The price bounds are clamped again here,
+    // so no sale outside $10,000 to $5,000,000 can be counted, even if the inputs say otherwise.
+    function filterSales(all, f) {
+      const lo = Math.max(f.min, PRICE_MIN), hi = Math.min(f.max, PRICE_MAX);
+      return all.filter(s => s.price >= lo && s.price <= hi && matches(s, f));
+    }
+
+    function summarize(sales) {
+      return {
+        count: sales.length,
+        median: sales.length ? median(sales.map(s => s.price)) : null
+      };
+    }
+
+    function citySummaries(sales) {
+      const groups = new Map();
+      for (const s of sales) {
+        if (!groups.has(s.city)) groups.set(s.city, []);
+        groups.get(s.city).push(s.price);
+      }
+      return [...groups]
+        .map(([name, prices]) => ({ name, count: prices.length, median: median(prices) }))
+        .sort((a, b) => b.median - a.median);
+    }
+
+    // Sales in price scope for each year, ignoring the other filters.
+    function yearCounts(all) {
+      const counts = new Map();
+      for (const s of all) {
+        if (s.year && inScope(s)) counts.set(s.year, (counts.get(s.year) || 0) + 1);
+      }
+      return counts;
+    }
+
+    // Distinct values as they appear in the data.
+    function optionValues(all) {
+      const uniq = key => [...new Set(all.map(s => s[key]))];
+      return {
+        campus: uniq('campus').filter(v => v !== '').sort(),
+        city: uniq('city').sort(),
+        year: uniq('year').filter(v => v !== '').sort(),
+        beds: uniq('beds').filter(v => v !== '').sort((a, b) => Number(a) - Number(b))
+      };
+    }
+
+    // END FILTER LOGIC
+
     const fmtMoney = n => '$' + Math.round(n).toLocaleString('en-US');
     const fmtInt = n => n.toLocaleString('en-US');
+    const yearLabel = y => y === '2026' ? '2026 (partial)' : y;
+
+    // Empty or non-numeric input returns null, so the default is used instead.
+    function parsePrice(raw) {
+      if (raw === null || String(raw).trim() === '' || !Number.isFinite(Number(raw))) return null;
+      return Number(raw);
+    }
+
+    function clampPrice(v) {
+      return Math.min(PRICE_MAX, Math.max(PRICE_MIN, v));
+    }
+
+    function normalize(f) {
+      return { ...f, min: clampPrice(f.min), max: clampPrice(f.max) };
+    }
+
+    // Reads filter values from the URL. Anything unknown or invalid falls back to the default.
+    function filtersFromURL(params, opts) {
+      const f = { ...DEFAULT_FILTERS };
+      const pick = (key, allowed) => {
+        const v = params.get(key);
+        if (v !== null && allowed.includes(v)) f[key] = v;
+      };
+      pick('campus', ['all', ...opts.campus]);
+      pick('city', ['all', ...opts.city]);
+      pick('year', ['all', ...opts.year]);
+      pick('beds', ['any', ...opts.beds]);
+      for (const k of ['garage', 'basement', 'fireplace']) pick(k, ['any', 'yes', 'no', 'unknown']);
+      const lo = parsePrice(params.get('min')), hi = parsePrice(params.get('max'));
+      if (lo !== null) f.min = lo;
+      if (hi !== null) f.max = hi;
+      return normalize(f);
+    }
+
+    // Only filters that differ from the default go into the URL, so the default page has a clean address.
+    function filtersToQuery(f) {
+      const q = new URLSearchParams();
+      for (const k of Object.keys(DEFAULT_FILTERS)) {
+        if (String(f[k]) !== String(DEFAULT_FILTERS[k])) q.set(k, f[k]);
+      }
+      return q.toString();
+    }
+
+    let ALL = [];                  // every row, kept in memory for the whole page
+    let OPTIONS = null;            // distinct values for the dropdowns
+    let current = DEFAULT_FILTERS; // filters on screen now
+    let els = {};
+
+    function setOptions(select, options) {
+      select.textContent = '';
+      for (const o of options) {
+        const opt = document.createElement('option');
+        opt.value = o.value;
+        opt.textContent = o.label;
+        select.appendChild(opt);
+      }
+    }
+
+    function buildControls() {
+      const withAll = (values, allLabel) =>
+        [{ value: 'all', label: allLabel }, ...values.map(v => ({ value: v, label: v }))];
+      const counts = yearCounts(ALL);
+      setOptions(els.campus, withAll(OPTIONS.campus, 'All campus areas'));
+      setOptions(els.city, withAll(OPTIONS.city, 'All cities'));
+      setOptions(els.year, [
+        { value: 'all', label: 'All years' },
+        ...OPTIONS.year.map(y => ({ value: y, label: `${yearLabel(y)}: ${fmtInt(counts.get(y) || 0)} sales` }))
+      ]);
+      setOptions(els.beds, [{ value: 'any', label: 'Any' }, ...OPTIONS.beds.map(b => ({ value: b, label: b }))]);
+    }
+
+    function showFilters(f) {
+      els.campus.value = f.campus;
+      els.city.value = f.city;
+      els.year.value = f.year;
+      els.beds.value = f.beds;
+      els.min.value = f.min;
+      els.max.value = f.max;
+      els.garage.value = f.garage;
+      els.basement.value = f.basement;
+      els.fireplace.value = f.fireplace;
+    }
+
+    function readForm() {
+      return {
+        campus: els.campus.value,
+        city: els.city.value,
+        year: els.year.value,
+        beds: els.beds.value,
+        min: parsePrice(els.min.value) ?? PRICE_MIN,
+        max: parsePrice(els.max.value) ?? PRICE_MAX,
+        garage: els.garage.value,
+        basement: els.basement.value,
+        fireplace: els.fireplace.value
+      };
+    }
+
+    function writeURL(f) {
+      const qs = filtersToQuery(f);
+      try {
+        history.replaceState(null, '', qs ? '?' + qs : location.pathname);
+      } catch (e) {
+        // Some browsers block this for local files. The filters still work.
+      }
+    }
+
+    const tooltipFigure = () => document.getElementById('tooltip').parentElement;
 
     function drawChart(cities) {
       const ns = 'http://www.w3.org/2000/svg';
@@ -146,6 +443,7 @@
       };
       const container = document.getElementById('chart');
       container.textContent = '';
+      if (cities.length === 0) return;
       // Draw at the container's real width so text stays 12px on phones too.
       const width = Math.max(300, container.clientWidth);
       const narrow = width < 500;
@@ -166,7 +464,7 @@
       }
 
       const tooltip = document.getElementById('tooltip');
-      const figure = tooltip.parentElement;
+      const figure = tooltipFigure();
       const showTip = (c, evt, g) => {
         tooltip.innerHTML = `<strong>${c.name}</strong><br>Median ${fmtMoney(c.median)}<br>${fmtInt(c.count)} sales`;
         tooltip.hidden = false;
@@ -208,6 +506,7 @@
 
     function fillTable(cities) {
       const tbody = document.querySelector('#city-table tbody');
+      tbody.textContent = '';
       for (const c of cities) {
         const tr = document.createElement('tr');
         tr.innerHTML = `<td>${c.name}</td><td class="num">${fmtInt(c.count)}</td><td class="num">${fmtMoney(c.median)}</td>`;
@@ -215,35 +514,77 @@
       }
     }
 
+    function renderKeyNumbers(stats, rangeEmpty) {
+      if (stats.count === 0) {
+        els.keyMedian.textContent = '—';
+        els.keyCount.textContent = '0';
+        els.keyEmpty.hidden = rangeEmpty; // the range message already explains an empty result
+      } else {
+        els.keyMedian.textContent = fmtMoney(stats.median);
+        els.keyCount.textContent = fmtInt(stats.count);
+        els.keyEmpty.hidden = true;
+      }
+    }
+
+    function render(f) {
+      current = f;
+      const rangeEmpty = f.min > f.max;
+      const sales = rangeEmpty ? [] : filterSales(ALL, f);
+      els.filterMsg.hidden = !rangeEmpty;
+      els.filterMsg.textContent = rangeEmpty
+        ? 'The price from is higher than the price to, so no sales match. Change one of the prices.'
+        : '';
+      renderKeyNumbers(summarize(sales), rangeEmpty);
+      const cities = citySummaries(sales);
+      drawChart(cities);
+      fillTable(cities);
+      writeURL(f);
+    }
+
+    function onChange() {
+      const f = normalize(readForm());
+      showFilters(f);
+      render(f);
+    }
+
+    els = {
+      campus: document.getElementById('f-campus'),
+      city: document.getElementById('f-city'),
+      year: document.getElementById('f-year'),
+      beds: document.getElementById('f-beds'),
+      min: document.getElementById('f-min'),
+      max: document.getElementById('f-max'),
+      garage: document.getElementById('f-garage'),
+      basement: document.getElementById('f-basement'),
+      fireplace: document.getElementById('f-fireplace'),
+      filterMsg: document.getElementById('filter-msg'),
+      keyMedian: document.getElementById('key-median'),
+      keyCount: document.getElementById('key-count'),
+      keyEmpty: document.getElementById('key-empty')
+    };
+
     fetch('data/college_town_home_sales.csv')
       .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
       .then(text => {
-        const rows = parseCSV(text);
-        const header = rows[0];
-        const iCity = header.indexOf('city'), iState = header.indexOf('state'), iPrice = header.indexOf('sale_price');
-        const groups = new Map();
-        let total = 0, excluded = 0;
-        for (const row of rows.slice(1)) {
-          if (row.length < header.length) continue; // skip blank trailing line
-          total++;
-          const price = Number(row[iPrice]);
-          if (!(price >= MIN_PRICE)) { excluded++; continue; }
-          const key = `${row[iCity]}, ${row[iState]}`;
-          if (!groups.has(key)) groups.set(key, []);
-          groups.get(key).push(price);
-        }
-        const cities = [...groups].map(([name, prices]) => ({ name, count: prices.length, median: median(prices) }))
-          .sort((a, b) => b.median - a.median);
-
+        ALL = buildSales(parseCSV(text));
+        OPTIONS = optionValues(ALL);
+        const excluded = ALL.filter(s => !inScope(s)).length;
         document.getElementById('rule').textContent =
-          `Sales under ${fmtMoney(MIN_PRICE)} are left out as implausible prices: ${fmtInt(excluded)} of ${fmtInt(total)} sales. ` +
-          `High-priced sales are kept; a median is barely affected by a few extreme values.`;
-        drawChart(cities);
-        fillTable(cities);
+          `Sales outside ${fmtMoney(PRICE_MIN)} to ${fmtMoney(PRICE_MAX)} are left out as implausible prices: ` +
+          `${fmtInt(excluded)} of ${fmtInt(ALL.length)} sales. Every number on this page uses the sales that match your filters.`;
+
+        buildControls();
+        for (const k of ['campus', 'city', 'year', 'beds', 'min', 'max', 'garage', 'basement', 'fireplace']) {
+          els[k].addEventListener('change', onChange);
+        }
+        const start = filtersFromURL(new URLSearchParams(location.search), OPTIONS);
+        showFilters(start);
+        render(start);
+
         let lastWidth = document.getElementById('chart').clientWidth;
         window.addEventListener('resize', () => {
           const w = document.getElementById('chart').clientWidth;
-          if (w !== lastWidth) { lastWidth = w; drawChart(cities); }
+          if (w !== lastWidth) { lastWidth = w; render(current); }
         });
       })
       .catch(err => {
