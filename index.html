@@ -94,6 +94,21 @@
     table { border-collapse: collapse; width: 100%; }
     th, td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--grid); text-align: left; }
     td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .questions { margin-top: 3rem; }
+    .question { margin: 2.5rem 0; }
+    .question h3 { margin-bottom: 0.25rem; }
+    .answer { font-size: 1.0625rem; margin: 0.5rem 0 1rem; }
+    .qchart { margin: 1rem 0; }
+    .qchart svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .qchart text { fill: var(--text-secondary); font-size: 12px; }
+    .qchart .qlabel { fill: var(--text-primary); font-size: 13px; }
+    .qchart .qvalue { fill: var(--text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .qchart .bar { fill: var(--text-secondary); fill-opacity: 0.45; }
+    .qchart .bar.hl { fill: var(--bar); fill-opacity: 1; }
+    .qchart .zero { stroke: var(--text-secondary); stroke-width: 1; }
+    .qchart .slope-same { stroke: var(--grid); stroke-width: 2; }
+    .qchart .slope-moved { stroke: var(--bar); stroke-width: 2.5; }
+    .qchart .slope-head { fill: var(--text-primary); font-size: 13px; font-weight: 600; }
     footer { margin-top: 3rem; font-size: 0.875rem; color: var(--text-secondary); }
   </style>
 </head>
@@ -185,6 +200,86 @@
         <tbody></tbody>
       </table>
     </div>
+    <section class="questions" id="questions" aria-labelledby="questions-heading">
+      <h2 id="questions-heading">Six questions across the full dataset</h2>
+      <p class="note">These answers use every sale in the price scope, $10,000 to $5,000,000, except Q2, which uses all rows with no price rule. The filters above do not change them.</p>
+
+      <article class="question" id="q1">
+        <h3>Q1. Which city has the highest median sale price?</h3>
+        <p class="answer" id="q1-answer">Computing…</p>
+        <div class="qchart" id="q1-chart" role="img" aria-label="Horizontal bar chart of median sale price for each city, highest to lowest. The top city is highlighted. The same values are in the table below."></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">City</th><th scope="col" class="num">Sales counted</th><th scope="col" class="num">Median sale price</th></tr></thead>
+            <tbody id="q1-body"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="question" id="q2">
+        <h3>Q2. Which city's mean is furthest above its median?</h3>
+        <p class="note">Gap = (mean − median) ÷ median, using all rows.</p>
+        <p class="answer" id="q2-answer">Computing…</p>
+        <div class="qchart" id="q2-chart" role="img" aria-label="Bar chart of the percent by which each city's mean sale price is above its median, using all rows. The largest gap is highlighted. The same values are in the table below."></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">City</th><th scope="col" class="num">Sales (all rows)</th><th scope="col" class="num">Mean sale price</th><th scope="col" class="num">Median sale price</th><th scope="col" class="num">Gap</th></tr></thead>
+            <tbody id="q2-body"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="question" id="q3">
+        <h3>Q3. How do city ranks by mean sale price change when invalid prices are removed?</h3>
+        <p class="note">Rank 1 is the highest mean. Places gained (+) or lost (−) = rank with all rows minus rank with valid prices only.</p>
+        <p class="answer" id="q3-answer">Computing…</p>
+        <div class="qchart" id="q3-chart" role="img" aria-label="Slope chart showing each city's rank by mean sale price with all rows on the left and valid prices only on the right. Cities that change rank are highlighted. The same values are in the table below."></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">City</th><th scope="col" class="num">Mean, all rows</th><th scope="col" class="num">Rank, all rows</th><th scope="col" class="num">Mean, valid prices</th><th scope="col" class="num">Rank, valid prices</th><th scope="col" class="num">Places gained or lost</th></tr></thead>
+            <tbody id="q3-body"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="question" id="q4">
+        <h3>Q4. How did median sale price change by campus area from 2024 to 2025?</h3>
+        <p class="answer" id="q4-answer">Computing…</p>
+        <div class="qchart" id="q4-chart" role="img" aria-label="Bar chart of the percent change in median sale price from 2024 to 2025 for each campus area. The largest increase is highlighted. The same values are in the table below."></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Campus area</th><th scope="col" class="num">Median 2024</th><th scope="col" class="num">Sales 2024</th><th scope="col" class="num">Median 2025</th><th scope="col" class="num">Sales 2025</th><th scope="col" class="num">Change</th></tr></thead>
+            <tbody id="q4-body"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="question" id="q5">
+        <h3>Q5. What is the median days on market by campus area?</h3>
+        <p class="note">Days on market = contract date minus list date, for sales with both dates.</p>
+        <p class="answer" id="q5-answer">Computing…</p>
+        <div class="qchart" id="q5-chart" role="img" aria-label="Bar chart of median days on market for each campus area. The slowest is highlighted. The same values are in the table below."></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Campus area</th><th scope="col" class="num">Sales with both dates</th><th scope="col" class="num">Median days on market</th></tr></thead>
+            <tbody id="q5-body"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="question" id="q6">
+        <h3>Q6. What is the tax burden by campus area?</h3>
+        <p class="note">Tax burden = total annual property tax ÷ total sale price. Uses sales in the price scope with a tax amount above $0 and below 10% of the sale price.</p>
+        <p class="answer" id="q6-answer">Computing…</p>
+        <div class="qchart" id="q6-chart" role="img" aria-label="Bar chart of tax burden as a percent of total sale price for each campus area. The highest is highlighted. The same values are in the table below."></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Campus area</th><th scope="col" class="num">Sales counted</th><th scope="col" class="num">Total annual tax</th><th scope="col" class="num">Total sale price</th><th scope="col" class="num">Tax burden</th></tr></thead>
+            <tbody id="q6-body"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
   </main>
   <footer>
     <p>Data: College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
@@ -243,7 +338,8 @@
       const i = {
         city: col('city'), state: col('state'), univ: col('university'), date: col('sale_date'),
         price: col('sale_price'), beds: col('beds'), garage: col('has_garage'),
-        basement: col('has_basement'), fireplace: col('has_fireplace')
+        basement: col('has_basement'), fireplace: col('has_fireplace'),
+        list: col('list_date'), contract: col('contract_date'), tax: col('tax_annual_amount')
       };
       const sales = [];
       for (const row of rows.slice(1)) {
@@ -256,7 +352,10 @@
           beds: row[i.beds].trim(),
           garage: yesNoUnknown(row[i.garage]),
           basement: yesNoUnknown(row[i.basement]),
-          fireplace: yesNoUnknown(row[i.fireplace])
+          fireplace: yesNoUnknown(row[i.fireplace]),
+          listDate: row[i.list] || '',
+          contractDate: row[i.contract] || '',
+          tax: row[i.tax] === '' ? null : Number(row[i.tax])
         });
       }
       return sales;
@@ -323,6 +422,141 @@
     }
 
     // END FILTER LOGIC
+
+    // BEGIN QUESTION LOGIC
+    // Pure functions for Q1 to Q6. They read the rows in memory and ignore the filters.
+    // Price scope applies unless a question says all rows.
+    const DAY_MS = 86400000;
+
+    function groupBy(items, keyFn, valueFn) {
+      const m = new Map();
+      for (const it of items) {
+        const k = keyFn(it);
+        if (!m.has(k)) m.set(k, []);
+        m.get(k).push(valueFn(it));
+      }
+      return m;
+    }
+
+    function mean(values) {
+      return values.reduce((a, b) => a + b, 0) / values.length;
+    }
+
+    // Every item tied for the highest (pick 'max') or lowest (pick 'min') value of the key.
+    function topTied(items, key, pick) {
+      const vals = items.map(it => it[key]);
+      const best = pick === 'max' ? Math.max(...vals) : Math.min(...vals);
+      return items.filter(it => it[key] === best);
+    }
+
+    // Q1. Median sale price by city, price scope.
+    function computeQ1(all) {
+      const groups = groupBy(all.filter(inScope), s => s.city, s => s.price);
+      const rows = [...groups]
+        .map(([name, prices]) => ({ name, count: prices.length, median: median(prices) }))
+        .sort((a, b) => b.median - a.median);
+      return { rows, top: topTied(rows, 'median', 'max') };
+    }
+
+    // Q2. Gap between mean and median by city, all rows (no price rule).
+    function computeQ2(all) {
+      const groups = groupBy(all, s => s.city, s => s.price);
+      const rows = [...groups]
+        .map(([name, prices]) => {
+          const m = mean(prices), md = median(prices);
+          return { name, count: prices.length, mean: m, median: md, gap: (m - md) / md };
+        })
+        .sort((a, b) => b.gap - a.gap);
+      const top = topTied(rows, 'gap', 'max');
+      const cityPrices = all.filter(s => s.city === top[0].name).map(s => s.price);
+      return {
+        rows,
+        top,
+        maxSale: Math.max(...cityPrices),
+        above5M: cityPrices.filter(p => p > PRICE_MAX).length
+      };
+    }
+
+    // Q3. Rank by mean sale price, all rows versus valid prices only. Rank 1 is the highest mean.
+    function computeQ3(all) {
+      const meansOf = items => new Map(
+        [...groupBy(items, s => s.city, s => s.price)].map(([k, v]) => [k, mean(v)])
+      );
+      const allMeans = meansOf(all);
+      const validMeans = meansOf(all.filter(inScope));
+      const rankOf = m => {
+        const r = new Map();
+        [...m].sort((a, b) => b[1] - a[1]).forEach(([k], i) => r.set(k, i + 1));
+        return r;
+      };
+      const rAll = rankOf(allMeans), rValid = rankOf(validMeans);
+      const rows = [...allMeans.keys()]
+        .map(name => ({
+          name,
+          meanAll: allMeans.get(name), rankAll: rAll.get(name),
+          meanValid: validMeans.get(name), rankValid: rValid.get(name),
+          places: rAll.get(name) - rValid.get(name) // positive = gained places
+        }))
+        .sort((a, b) => a.rankAll - b.rankAll);
+      return { rows };
+    }
+
+    // Q4. Median sale price by campus area in 2024 and 2025, price scope.
+    function computeQ4(all) {
+      const scoped = all.filter(inScope);
+      const campuses = [...new Set(all.map(s => s.campus))].filter(c => c !== '').sort();
+      const yearMedian = (campus, year) => {
+        const v = scoped.filter(s => s.campus === campus && s.year === year).map(s => s.price);
+        return { median: v.length ? median(v) : null, count: v.length };
+      };
+      const rows = campuses
+        .map(name => {
+          const a = yearMedian(name, '2024'), b = yearMedian(name, '2025');
+          const change = a.median !== null && b.median !== null ? (b.median - a.median) / a.median : null;
+          return { name, m2024: a.median, n2024: a.count, m2025: b.median, n2025: b.count, change };
+        })
+        .filter(r => r.change !== null)
+        .sort((x, y) => y.change - x.change);
+      return {
+        rows,
+        largest: topTied(rows, 'change', 'max'),
+        decreases: rows.filter(r => r.change < 0)
+      };
+    }
+
+    // Q5. Median days on market by campus area: contract_date minus list_date, price scope, both dates present.
+    function computeQ5(all) {
+      const days = all
+        .filter(s => inScope(s) && s.listDate && s.contractDate)
+        .map(s => ({ campus: s.campus, days: (Date.parse(s.contractDate) - Date.parse(s.listDate)) / DAY_MS }));
+      const rows = [...groupBy(days, d => d.campus, d => d.days)]
+        .map(([name, v]) => ({ name, count: v.length, median: median(v) }))
+        .sort((a, b) => a.median - b.median);
+      return {
+        rows,
+        fastest: topTied(rows, 'median', 'min'),
+        slowest: topTied(rows, 'median', 'max')
+      };
+    }
+
+    // Q6. Tax burden by campus area: total tax divided by total sale price.
+    // Price scope, tax above $0 and below 10% of the sale price.
+    function computeQ6(all) {
+      const totals = new Map();
+      for (const s of all) {
+        if (!inScope(s) || s.tax === null || !(s.tax > 0 && s.tax < 0.1 * s.price)) continue;
+        const t = totals.get(s.campus) || { name: s.campus, tax: 0, price: 0, count: 0 };
+        t.tax += s.tax;
+        t.price += s.price;
+        t.count += 1;
+        totals.set(s.campus, t);
+      }
+      const rows = [...totals.values()]
+        .map(t => ({ ...t, burden: t.tax / t.price }))
+        .sort((a, b) => b.burden - a.burden);
+      return { rows, highest: topTied(rows, 'burden', 'max'), lowest: topTied(rows, 'burden', 'min') };
+    }
+    // END QUESTION LOGIC
 
     const fmtMoney = n => '$' + Math.round(n).toLocaleString('en-US');
     const fmtInt = n => n.toLocaleString('en-US');
@@ -514,6 +748,200 @@
       }
     }
 
+    // ---- Q1 to Q6 on the page ----
+    let QRESULTS = null;
+    const QCHARTS = [];   // redrawn on resize: {draw}
+    const pctText = (v, signed) => (signed && v > 0 ? '+' : '') + (v * 100).toFixed(1) + '%';
+    const daysText = v => v.toFixed(1);
+
+    // "A", "A and B", "A, B and C"
+    function joinNames(names) {
+      if (names.length <= 1) return names.join('');
+      return names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+    }
+
+    function fillBody(id, rows) {
+      const tbody = document.getElementById(id);
+      tbody.textContent = '';
+      for (const cells of rows) {
+        const tr = document.createElement('tr');
+        cells.forEach((c, i) => {
+          const td = document.createElement('td');
+          if (i > 0) td.className = 'num';
+          td.textContent = c;
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      }
+    }
+
+    // Horizontal bars. Labels sit above each bar so long campus names still fit on a phone.
+    // Each item: {label, value, text, hl}. Zero is drawn as a line; negative values extend left.
+    function drawBars(id, items, label) {
+      const container = document.getElementById(id);
+      container.textContent = '';
+      const width = Math.max(300, container.clientWidth);
+      const ns = 'http://www.w3.org/2000/svg';
+      const el = (name, attrs) => {
+        const e = document.createElementNS(ns, name);
+        for (const k in attrs) e.setAttribute(k, attrs[k]);
+        return e;
+      };
+      const rowH = 44, labelH = 18, barH = 14, valueW = 96, top = 4;
+      const plotW = width - valueW;
+      const vals = items.map(i => i.value);
+      const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
+      const span = hi - lo || 1;
+      const x = v => ((v - lo) / span) * plotW;
+      const height = top + items.length * rowH + 4;
+      const svg = el('svg', { viewBox: `0 0 ${width} ${height}`, width, height, 'aria-hidden': 'true' });
+      const zeroX = x(0);
+      svg.appendChild(el('line', { class: 'zero', x1: zeroX, x2: zeroX, y1: top, y2: height }));
+      items.forEach((it, i) => {
+        const y = top + i * rowH;
+        const name = el('text', { x: 0, y: y + labelH - 4, class: 'qlabel' });
+        name.textContent = it.label;
+        svg.appendChild(name);
+        const x1 = x(it.value);
+        const bw = Math.abs(x1 - zeroX);
+        if (bw > 0) {
+          svg.appendChild(el('rect', {
+            class: it.hl ? 'bar hl' : 'bar',
+            x: Math.min(zeroX, x1), y: y + labelH, width: bw, height: barH, rx: 3
+          }));
+        }
+        const v = el('text', { x: width, y: y + labelH + barH - 2, 'text-anchor': 'end', class: 'qvalue' });
+        v.textContent = it.text;
+        svg.appendChild(v);
+      });
+      container.setAttribute('aria-label', label);
+      container.appendChild(svg);
+    }
+
+    // Slope chart: each city's rank on the left (all rows) and right (valid prices), joined by a line.
+    function drawSlope(id, rows, label) {
+      const container = document.getElementById(id);
+      container.textContent = '';
+      const width = Math.max(300, container.clientWidth);
+      const ns = 'http://www.w3.org/2000/svg';
+      const el = (name, attrs) => {
+        const e = document.createElementNS(ns, name);
+        for (const k in attrs) e.setAttribute(k, attrs[k]);
+        return e;
+      };
+      const rowH = 24, top = 44;
+      const height = top + rows.length * rowH + 8;
+      const leftX = width * 0.5 - 14, rightX = width * 0.5 + 14;
+      const svg = el('svg', { viewBox: `0 0 ${width} ${height}`, width, height, 'aria-hidden': 'true' });
+      const head1 = el('text', { x: leftX, y: 18, 'text-anchor': 'end', class: 'slope-head' });
+      head1.textContent = 'All rows';
+      const head2 = el('text', { x: rightX, y: 18, 'text-anchor': 'start', class: 'slope-head' });
+      head2.textContent = 'Valid prices';
+      svg.appendChild(head1);
+      svg.appendChild(head2);
+      const yOf = rank => top + (rank - 1) * rowH + rowH / 2 - 4;
+      for (const r of rows) {
+        const moved = r.places !== 0;
+        svg.appendChild(el('line', {
+          class: moved ? 'slope-moved' : 'slope-same',
+          x1: leftX, y1: yOf(r.rankAll), x2: rightX, y2: yOf(r.rankValid)
+        }));
+        const left = el('text', { x: leftX - 8, y: yOf(r.rankAll) + 4, 'text-anchor': 'end', class: moved ? 'qlabel' : '' });
+        left.textContent = `${r.name} ${r.rankAll}`;
+        const right = el('text', { x: rightX + 8, y: yOf(r.rankValid) + 4, 'text-anchor': 'start', class: moved ? 'qlabel' : '' });
+        right.textContent = `${r.rankValid} ${r.name}`;
+        svg.appendChild(left);
+        svg.appendChild(right);
+      }
+      container.setAttribute('aria-label', label);
+      container.appendChild(svg);
+    }
+
+    function drawQuestionCharts() {
+      if (!QRESULTS) return;
+      for (const c of QCHARTS) c();
+    }
+
+    function renderQuestions() {
+      const q1 = computeQ1(ALL), q2 = computeQ2(ALL), q3 = computeQ3(ALL);
+      const q4 = computeQ4(ALL), q5 = computeQ5(ALL), q6 = computeQ6(ALL);
+      QRESULTS = { q1, q2, q3, q4, q5, q6 };
+
+      // Q1
+      const t1 = q1.top;
+      document.getElementById('q1-answer').textContent = t1.length === 1
+        ? `${t1[0].name} has the highest median sale price, at ${fmtMoney(t1[0].median)} (${fmtInt(t1[0].count)} sales).`
+        : `${joinNames(t1.map(r => r.name))} tie for the highest median sale price, at ${fmtMoney(t1[0].median)}.`;
+      fillBody('q1-body', q1.rows.map(r => [r.name, fmtInt(r.count), fmtMoney(r.median)]));
+      QCHARTS.push(() => drawBars('q1-chart', q1.rows.map(r => ({
+        label: r.name, value: r.median, text: fmtMoney(r.median), hl: t1.includes(r)
+      })), 'Median sale price by city, highest to lowest.'));
+
+      // Q2
+      const t2 = q2.top[0];
+      document.getElementById('q2-answer').textContent =
+        `${t2.name} has the largest gap: its mean sale price is ${pctText(t2.gap)} above its median. ` +
+        `The gap comes from very large sales. Its highest sale is ${fmtMoney(q2.maxSale)}, ` +
+        `and ${fmtInt(q2.above5M)} of its sales are above $5,000,000.`;
+      fillBody('q2-body', q2.rows.map(r => [r.name, fmtInt(r.count), fmtMoney(r.mean), fmtMoney(r.median), pctText(r.gap)]));
+      QCHARTS.push(() => drawBars('q2-chart', q2.rows.map(r => ({
+        label: r.name, value: r.gap, text: pctText(r.gap), hl: q2.top.includes(r)
+      })), 'Gap between mean and median, as a percent of the median, all rows.'));
+
+      // Q3
+      const changed = q3.rows.filter(r => r.places !== 0);
+      const changeText = changed.length === 0
+        ? 'No city changes rank.'
+        : 'Cities that change rank: ' + changed.map(r =>
+            `${r.name} moves from ${r.rankAll} to ${r.rankValid} (${Math.abs(r.places)} ${Math.abs(r.places) === 1 ? 'place' : 'places'} ${r.places > 0 ? 'up' : 'down'})`
+          ).join('; ') + `. The other ${q3.rows.length - changed.length} cities keep their rank.`;
+      document.getElementById('q3-answer').textContent = changeText;
+      fillBody('q3-body', q3.rows.map(r => [
+        r.name, fmtMoney(r.meanAll), String(r.rankAll), fmtMoney(r.meanValid), String(r.rankValid),
+        r.places > 0 ? '+' + r.places : String(r.places)
+      ]));
+      QCHARTS.push(() => drawSlope('q3-chart', q3.rows, 'Rank by mean sale price, all rows on the left and valid prices on the right.'));
+
+      // Q4
+      const up = q4.largest[0];
+      const decText = q4.decreases.length === 0
+        ? 'No campus area had a decrease.'
+        : 'Decreases: ' + joinNames(q4.decreases.map(r => `${r.name} (${pctText(r.change, true)})`)) + '.';
+      document.getElementById('q4-answer').textContent =
+        `${joinNames(q4.largest.map(r => r.name))} had the largest increase, ${pctText(up.change, true)}. ${decText}`;
+      fillBody('q4-body', q4.rows.map(r => [
+        r.name, fmtMoney(r.m2024), fmtInt(r.n2024), fmtMoney(r.m2025), fmtInt(r.n2025), pctText(r.change, true)
+      ]));
+      QCHARTS.push(() => drawBars('q4-chart', q4.rows.map(r => ({
+        label: r.name, value: r.change, text: pctText(r.change, true), hl: q4.largest.includes(r)
+      })), 'Percent change in median sale price from 2024 to 2025, by campus area.'));
+
+      // Q5
+      const s5 = q5.slowest, f5 = q5.fastest;
+      document.getElementById('q5-answer').textContent =
+        `Slowest: ${joinNames(s5.map(r => r.name))}, at ${daysText(s5[0].median)} days` +
+        `${s5.length > 1 ? ' (tied)' : ''}. Fastest: ${joinNames(f5.map(r => r.name))}, at ${daysText(f5[0].median)} days` +
+        `${f5.length > 1 ? ' (tied)' : ''}.`;
+      fillBody('q5-body', q5.rows.map(r => [r.name, fmtInt(r.count), daysText(r.median)]));
+      QCHARTS.push(() => drawBars('q5-chart', q5.rows.map(r => ({
+        label: r.name, value: r.median, text: daysText(r.median) + ' days', hl: s5.includes(r)
+      })), 'Median days on market by campus area, fastest to slowest.'));
+
+      // Q6
+      const h6 = q6.highest, l6 = q6.lowest;
+      document.getElementById('q6-answer').textContent =
+        `Highest tax burden: ${joinNames(h6.map(r => r.name))}, at ${pctText(h6[0].burden)}. ` +
+        `Lowest: ${joinNames(l6.map(r => r.name))}, at ${pctText(l6[0].burden)}.`;
+      fillBody('q6-body', q6.rows.map(r => [
+        r.name, fmtInt(r.count), fmtMoney(r.tax), fmtMoney(r.price), pctText(r.burden)
+      ]));
+      QCHARTS.push(() => drawBars('q6-chart', q6.rows.map(r => ({
+        label: r.name, value: r.burden, text: pctText(r.burden), hl: h6.includes(r)
+      })), 'Tax burden as a percent of total sale price, by campus area.'));
+
+      drawQuestionCharts();
+    }
+
     function renderKeyNumbers(stats, rangeEmpty) {
       if (stats.count === 0) {
         els.keyMedian.textContent = '—';
@@ -580,11 +1008,12 @@
         const start = filtersFromURL(new URLSearchParams(location.search), OPTIONS);
         showFilters(start);
         render(start);
+        renderQuestions();
 
         let lastWidth = document.getElementById('chart').clientWidth;
         window.addEventListener('resize', () => {
           const w = document.getElementById('chart').clientWidth;
-          if (w !== lastWidth) { lastWidth = w; render(current); }
+          if (w !== lastWidth) { lastWidth = w; render(current); drawQuestionCharts(); }
         });
       })
       .catch(err => {
