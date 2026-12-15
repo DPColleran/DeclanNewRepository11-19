@@ -527,6 +527,10 @@
         </div>
         <p class="note">Before: every sale in the city. After: sales of $10,000 or more, with no upper limit. Only the floor changes between the two. The same figures come from scripts/insight_floor.py.</p>
       </article>
+      <article class="insight">
+        <h3>P2. Building this site with a coding agent</h3>
+        <p>In this project, I used Claude Code as a coding agent to build the website rather than coding it myself using pandas, or SQL in a Jupyter notebook. I much prefer using the coding agent, primarily because of the speed at which it can accomplish tasks. I spent less time worrying about things like code syntax, and more time worrying about the important stuff: website appearance, usability, and the substance of the dataset. Although the coding agent did many things without my direct input, reading through pull requests before merging was hugely important. For example, while adding a light and dark mode to the website, the agent put a button at the top of the page saying, "Dark Mode." I suggested that the agent change the button to say "Light Mode" when Dark Mode is active. Small things like this can be overlooked during a first-pass by a coding agent, but can be caught and remedied after human review. To summarize how I tackled this project, I first examined deliverables for the project and determined a logical order in which to incorporate them into the webpage. I worked step-by-step through the deliverables with the coding agent, guiding and refining its output. Once a pull-request was completed by the agent, I completed a final review before merging into main and moving on to the next deliverable. After iterating through this process numerous times, I arrived at a final product and a complete webpage.</p>
+      </article>
     </section>
 
     <section class="methods" id="methods" aria-labelledby="methods-heading">
