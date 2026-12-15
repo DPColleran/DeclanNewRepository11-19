@@ -71,9 +71,15 @@ def load():
                 "list": r["list_date"],
                 "contract": r["contract_date"],
                 "tax": None if tax == "" else float(tax),
-                "beds": int(r["beds"]),
-                "miles": float(r["miles_to_campus"]),
+                "beds": None if r["beds"].strip() == "" else int(r["beds"]),
+                "miles": None if r["miles_to_campus"] == "" else float(r["miles_to_campus"]),
                 "month": int(r["sale_date"][5:7]) if r["sale_date"] else None,
+                "listing_id": r["listing_id"],
+                "address": (r["address_street"], r["city"], r["state"], r["zipcode"]),
+                "garage": r["has_garage"],
+                "basement": r["has_basement"],
+                "fireplace": r["has_fireplace"],
+                "sale_date": r["sale_date"],
             })
         return out
 
