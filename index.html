@@ -261,6 +261,32 @@
         <tbody></tbody>
       </table>
     </div>
+    <section class="compare" id="compare" aria-labelledby="compare-heading">
+      <h2 id="compare-heading">Compare two places</h2>
+      <p class="note">Uses the sales that match the filters above, including the price rule and the living-area range.</p>
+      <div class="filters-grid filters">
+        <label>Compare
+          <select id="cmp-type">
+            <option value="city">Cities</option>
+            <option value="campus">Campus areas</option>
+          </select>
+        </label>
+        <label>First
+          <select id="cmp-a"></select>
+        </label>
+        <label>Second
+          <select id="cmp-b"></select>
+        </label>
+      </div>
+      <p class="answer" id="cmp-answer">Loading…</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Measure</th><th scope="col" class="num" id="cmp-head-a">First</th><th scope="col" class="num" id="cmp-head-b">Second</th></tr></thead>
+          <tbody id="cmp-body"></tbody>
+        </table>
+      </div>
+    </section>
+
     <section class="questions" id="questions" aria-labelledby="questions-heading">
       <h2 id="questions-heading">Six questions across the full dataset</h2>
       <p class="note">These answers use every sale in the price scope, $10,000 to $5,000,000, except Q2, which uses all rows with no price rule. The filters above do not change them.</p>
@@ -1597,6 +1623,57 @@
       fillBody('methods-body', computeMethods(ALL).map(([label, value]) => [label, fmtInt(value)]));
     }
 
+    // ---- Compare two places: uses the sales that pass the filters ----
+    let CMP = { type: 'city', a: 'Ann Arbor, MI', b: 'Madison, WI' };
+
+    function cmpNames() {
+      return CMP.type === 'campus' ? OPTIONS.campus : OPTIONS.city;
+    }
+
+    function cmpSetup() {
+      const names = cmpNames();
+      const fill = (select, value) => {
+        setOptions(select, names.map(n => ({ value: n, label: n })));
+        select.value = names.includes(value) ? value : names[0];
+      };
+      qEl('cmp-type').value = CMP.type;
+      fill(qEl('cmp-a'), CMP.a);
+      fill(qEl('cmp-b'), CMP.b);
+      CMP.a = qEl('cmp-a').value;
+      CMP.b = qEl('cmp-b').value;
+    }
+
+    function renderCompare(sales) {
+      const key = CMP.type === 'campus' ? 'campus' : 'city';
+      const stats = name => {
+        const prices = sales.filter(s => s[key] === name).map(s => s.price);
+        return { count: prices.length, median: prices.length ? median(prices) : null };
+      };
+      const a = stats(CMP.a), b = stats(CMP.b);
+      qEl('cmp-head-a').textContent = CMP.a;
+      qEl('cmp-head-b').textContent = CMP.b;
+      let answer;
+      if (CMP.a === CMP.b) {
+        answer = 'Choose two different places to compare.';
+      } else if (a.count === 0 || b.count === 0) {
+        const missing = [CMP.a, CMP.b].filter((n, i) => (i === 0 ? a : b).count === 0);
+        answer = `No sales match for ${missing.join(' and ')} under these filters.`;
+      } else {
+        const diff = a.median - b.median;
+        const change = diff === 0
+          ? 'The two medians are equal.'
+          : `${CMP.a} is ${fmtMoney(Math.abs(diff))} ${diff > 0 ? 'higher' : 'lower'} than ${CMP.b}, ` +
+            `${pctText(Math.abs(diff) / b.median)}.`;
+        answer = `${CMP.a} has a median sale price of ${fmtMoney(a.median)} from ${salesText(a.count)}. ` +
+          `${CMP.b} has ${fmtMoney(b.median)} from ${salesText(b.count)}. ${change}`;
+      }
+      qEl('cmp-answer').textContent = answer;
+      fillBody('cmp-body', [
+        ['Median sale price', a.median === null ? '—' : fmtMoney(a.median), b.median === null ? '—' : fmtMoney(b.median)],
+        ['Number of sales', fmtInt(a.count), fmtInt(b.count)]
+      ]);
+    }
+
     function renderKeyNumbers(stats, rangeEmpty) {
       if (stats.count === 0) {
         els.keyMedian.textContent = '—';
@@ -1632,6 +1709,7 @@
       const cities = citySummaries(sales);
       drawChart(cities);
       fillTable(cities);
+      renderCompare(none ? [] : sales);
       writeURL(f);
     }
 
@@ -1713,6 +1791,21 @@
         });
         for (const k of ['areaMinRange', 'areaMaxRange', 'areaMinNum', 'areaMaxNum']) {
           els[k].addEventListener('change', onChange);
+        }
+        cmpSetup();
+        qEl('cmp-type').addEventListener('change', () => {
+          CMP.type = qEl('cmp-type').value; // set first: cmpNames() depends on it
+          CMP.a = cmpNames()[0];
+          CMP.b = cmpNames()[1];
+          cmpSetup();
+          render(current);
+        });
+        for (const id of ['cmp-a', 'cmp-b']) {
+          qEl(id).addEventListener('change', () => {
+            CMP.a = qEl('cmp-a').value;
+            CMP.b = qEl('cmp-b').value;
+            render(current);
+          });
         }
         // Read the Q7 to Q10 settings before anything writes the URL.
         QS = qSettingsFromURL(new URLSearchParams(location.search), OPTIONS);
