@@ -71,6 +71,9 @@ def load():
                 "list": r["list_date"],
                 "contract": r["contract_date"],
                 "tax": None if tax == "" else float(tax),
+                "beds": int(r["beds"]),
+                "miles": float(r["miles_to_campus"]),
+                "month": int(r["sale_date"][5:7]) if r["sale_date"] else None,
             })
         return out
 

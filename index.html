@@ -280,6 +280,96 @@
         </div>
       </article>
     </section>
+
+    <section class="questions" id="questions-7-10" aria-labelledby="q710-heading">
+      <h2 id="q710-heading">Four questions you can set</h2>
+      <p class="note">Each question has its own settings. They don't change the filters or the questions above. Settings are kept in the page address, so a copied link shows the same answer.</p>
+
+      <article class="question" id="q7">
+        <h3>Q7. Which city has the lowest median sale price for a given number of bedrooms?</h3>
+        <div class="filters-grid filters">
+          <label>Bedrooms
+            <select id="q7-beds"></select>
+          </label>
+        </div>
+        <p class="answer" id="q7-answer">Computing…</p>
+        <div class="qchart" id="q7-chart" role="img" aria-label="Horizontal bar chart of median sale price by city for the chosen bedroom count, lowest first. The lowest city is highlighted. The same values are in the table below."></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">City</th><th scope="col" class="num">Sales</th><th scope="col" class="num">Median sale price</th></tr></thead>
+            <tbody id="q7-body"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="question" id="q8">
+        <h3>Q8. Which city has the shortest median days on market for a price range?</h3>
+        <p class="note">Days on market = contract date minus list date, for sales with both dates. The price range is kept within $10,000 to $5,000,000.</p>
+        <div class="filters-grid filters">
+          <label>Price from ($)
+            <input id="q8-min" type="number" inputmode="numeric" min="10000" max="5000000" step="1">
+          </label>
+          <label>Price to ($)
+            <input id="q8-max" type="number" inputmode="numeric" min="10000" max="5000000" step="1">
+          </label>
+        </div>
+        <p class="note" id="q8-range"></p>
+        <p class="answer" id="q8-answer">Computing…</p>
+        <div class="qchart" id="q8-chart" role="img" aria-label="Horizontal bar chart of median days on market by city, shortest first. The shortest is highlighted. The same values are in the table below."></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">City</th><th scope="col" class="num">Sales used</th><th scope="col" class="num">Median days on market</th></tr></thead>
+            <tbody id="q8-body"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="question" id="q9">
+        <h3>Q9. How many sales were recorded in each month?</h3>
+        <p class="note">Uses all rows with a sale date, with no price rule.</p>
+        <div class="filters-grid filters">
+          <label>City
+            <select id="q9-city"></select>
+          </label>
+          <label>Year sold
+            <select id="q9-year"></select>
+          </label>
+        </div>
+        <p class="answer" id="q9-answer">Computing…</p>
+        <p class="note" id="q9-note" hidden></p>
+        <div class="qchart" id="q9-chart" role="img" aria-label="Column chart of sales by month, January to December. The month with the most sales is highlighted. The same values are in the table below."></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Month</th><th scope="col" class="num">Sales</th></tr></thead>
+            <tbody id="q9-body"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="question" id="q10">
+        <h3>Q10. What is the median distance to campus for homes within a budget and bedroom count?</h3>
+        <p class="note">A budget above $5,000,000 is treated as $5,000,000. A budget below $10,000 leaves no sales in the price scope.</p>
+        <div class="filters-grid filters">
+          <label>Campus area
+            <select id="q10-campus"></select>
+          </label>
+          <label>Maximum budget ($)
+            <input id="q10-budget" type="number" inputmode="numeric" min="0" step="1">
+          </label>
+          <label>Minimum bedrooms
+            <select id="q10-beds"></select>
+          </label>
+        </div>
+        <p class="answer" id="q10-answer">Computing…</p>
+        <div class="key" id="q10-tiles" role="img" aria-label="Sales counted and median miles to campus for the chosen settings. The same values are in the table below."></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Measure</th><th scope="col" class="num">Value</th></tr></thead>
+            <tbody id="q10-body"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
   </main>
   <footer>
     <p>Data: College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
@@ -339,7 +429,8 @@
         city: col('city'), state: col('state'), univ: col('university'), date: col('sale_date'),
         price: col('sale_price'), beds: col('beds'), garage: col('has_garage'),
         basement: col('has_basement'), fireplace: col('has_fireplace'),
-        list: col('list_date'), contract: col('contract_date'), tax: col('tax_annual_amount')
+        list: col('list_date'), contract: col('contract_date'), tax: col('tax_annual_amount'),
+        miles: col('miles_to_campus')
       };
       const sales = [];
       for (const row of rows.slice(1)) {
@@ -355,7 +446,9 @@
           fireplace: yesNoUnknown(row[i.fireplace]),
           listDate: row[i.list] || '',
           contractDate: row[i.contract] || '',
-          tax: row[i.tax] === '' ? null : Number(row[i.tax])
+          tax: row[i.tax] === '' ? null : Number(row[i.tax]),
+          miles: Number(row[i.miles]),
+          month: row[i.date] ? Number(row[i.date].slice(5, 7)) : null // 1 to 12; null when sale_date is blank
         });
       }
       return sales;
@@ -558,6 +651,75 @@
     }
     // END QUESTION LOGIC
 
+    // BEGIN QUESTION LOGIC 2
+    // Pure functions for Q7 to Q10. Each takes its own settings. Price scope applies to Q7, Q8 and Q10.
+    // Q9 uses all rows with a sale date.
+    const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+      'August', 'September', 'October', 'November', 'December'];
+
+    // Default settings. URL parameter names are the keys.
+    const Q_DEFAULTS = {
+      q7_beds: '3',
+      q8_min: PRICE_MIN,
+      q8_max: PRICE_MAX,
+      q9_city: 'Ann Arbor, MI',
+      q9_year: '2025',
+      q10_campus: 'Purdue University',
+      q10_budget: 400000,
+      q10_beds: '3'
+    };
+
+    // Q7. Median sale price by city for one exact bedroom count, price scope. Lowest first.
+    function computeQ7(all, beds) {
+      const groups = groupBy(all.filter(s => inScope(s) && s.beds === beds), s => s.city, s => s.price);
+      const rows = [...groups]
+        .map(([name, prices]) => ({ name, count: prices.length, median: median(prices) }))
+        .sort((a, b) => a.median - b.median);
+      return { rows, lowest: rows.length ? topTied(rows, 'median', 'min') : [] };
+    }
+
+    // Q8. Median days on market by city, for sales inside a price range with both dates. Shortest first.
+    function computeQ8(all, lo, hi) {
+      const L = Math.max(lo, PRICE_MIN), H = Math.min(hi, PRICE_MAX);
+      const groups = new Map();
+      if (L <= H) {
+        for (const s of all) {
+          if (s.price >= L && s.price <= H && s.listDate && s.contractDate) {
+            const days = (Date.parse(s.contractDate) - Date.parse(s.listDate)) / DAY_MS;
+            if (!groups.has(s.city)) groups.set(s.city, []);
+            groups.get(s.city).push(days);
+          }
+        }
+      }
+      const rows = [...groups]
+        .map(([name, v]) => ({ name, count: v.length, median: median(v) }))
+        .sort((a, b) => a.median - b.median);
+      return { rows, shortest: rows.length ? topTied(rows, 'median', 'min') : [] };
+    }
+
+    // Q9. Sales per calendar month for one city and year, using all rows with a sale date.
+    function computeQ9(all, city, year) {
+      const counts = new Array(12).fill(0);
+      for (const s of all) {
+        if (s.city === city && s.year === year && s.month) counts[s.month - 1] += 1;
+      }
+      const rows = MONTHS.map((name, i) => ({ name, count: counts[i] }));
+      const most = Math.max(...counts);
+      return { rows, most: most > 0 ? rows.filter(r => r.count === most) : [] };
+    }
+
+    // Q10. Median miles to campus for sales in a campus area, up to a budget, with at least N bedrooms.
+    // The budget is cut to the price scope's top end. A budget below the bottom end matches nothing.
+    function computeQ10(all, campus, budget, minBeds) {
+      const hi = Math.min(budget, PRICE_MAX);
+      const miles = hi >= PRICE_MIN
+        ? all.filter(s => s.campus === campus && s.price >= PRICE_MIN && s.price <= hi && Number(s.beds) >= minBeds)
+            .map(s => s.miles)
+        : [];
+      return { count: miles.length, median: miles.length ? median(miles) : null, hi };
+    }
+    // END QUESTION LOGIC 2
+
     const fmtMoney = n => '$' + Math.round(n).toLocaleString('en-US');
     const fmtInt = n => n.toLocaleString('en-US');
     const yearLabel = y => y === '2026' ? '2026 (partial)' : y;
@@ -657,8 +819,13 @@
       };
     }
 
+    // Writes the main filters and the Q7 to Q10 settings that differ from their defaults.
     function writeURL(f) {
-      const qs = filtersToQuery(f);
+      const params = new URLSearchParams(filtersToQuery(f));
+      for (const k of Object.keys(Q_DEFAULTS)) {
+        if (String(QS[k]) !== String(Q_DEFAULTS[k])) params.set(k, String(QS[k]));
+      }
+      const qs = params.toString();
       try {
         history.replaceState(null, '', qs ? '?' + qs : location.pathname);
       } catch (e) {
@@ -860,6 +1027,7 @@
     function drawQuestionCharts() {
       if (!QRESULTS) return;
       for (const c of QCHARTS) c();
+      drawDynamicCharts();
     }
 
     function renderQuestions() {
@@ -942,6 +1110,250 @@
       drawQuestionCharts();
     }
 
+    // ---- Q7 to Q10 on the page ----
+    let QS = { ...Q_DEFAULTS };           // current settings for Q7 to Q10
+    let QRES = { q7: null, q8: null, q9: null };
+    const bedroomsWord = n => (n === 1 ? 'bedroom' : 'bedrooms');
+    const salesText = n => `${fmtInt(n)} ${n === 1 ? 'sale' : 'sales'}`;
+
+    function qEl(id) { return document.getElementById(id); }
+
+    function tileEl(label, value) {
+      const d = document.createElement('div');
+      d.className = 'stat';
+      const l = document.createElement('span');
+      l.className = 'label';
+      l.textContent = label;
+      const v = document.createElement('span');
+      v.className = 'value';
+      v.textContent = value;
+      d.appendChild(l);
+      d.appendChild(v);
+      return d;
+    }
+
+    // Clamp the price settings to the scope and drop anything that isn't a valid choice.
+    function normalizeQ(s) {
+      return {
+        ...s,
+        q8_min: clampPrice(s.q8_min),
+        q8_max: clampPrice(s.q8_max),
+        q10_budget: Math.max(0, Math.min(s.q10_budget, PRICE_MAX))
+      };
+    }
+
+    function qSettingsFromURL(params, opts) {
+      const s = { ...Q_DEFAULTS };
+      const pick = (key, allowed) => {
+        const v = params.get(key);
+        if (v !== null && allowed.includes(v)) s[key] = v;
+      };
+      pick('q7_beds', opts.beds);
+      pick('q9_city', opts.city);
+      pick('q9_year', opts.year);
+      pick('q10_campus', opts.campus);
+      pick('q10_beds', opts.beds);
+      const lo = parsePrice(params.get('q8_min')), hi = parsePrice(params.get('q8_max'));
+      const budget = parsePrice(params.get('q10_budget'));
+      if (lo !== null) s.q8_min = lo;
+      if (hi !== null) s.q8_max = hi;
+      if (budget !== null) s.q10_budget = budget;
+      return normalizeQ(s);
+    }
+
+    function readQControls() {
+      return normalizeQ({
+        q7_beds: qEl('q7-beds').value,
+        q8_min: parsePrice(qEl('q8-min').value) ?? PRICE_MIN,
+        q8_max: parsePrice(qEl('q8-max').value) ?? PRICE_MAX,
+        q9_city: qEl('q9-city').value,
+        q9_year: qEl('q9-year').value,
+        q10_campus: qEl('q10-campus').value,
+        q10_budget: parsePrice(qEl('q10-budget').value) ?? Q_DEFAULTS.q10_budget,
+        q10_beds: qEl('q10-beds').value
+      });
+    }
+
+    function showQControls() {
+      qEl('q7-beds').value = QS.q7_beds;
+      qEl('q8-min').value = QS.q8_min;
+      qEl('q8-max').value = QS.q8_max;
+      qEl('q9-city').value = QS.q9_city;
+      qEl('q9-year').value = QS.q9_year;
+      qEl('q10-campus').value = QS.q10_campus;
+      qEl('q10-budget').value = QS.q10_budget;
+      qEl('q10-beds').value = QS.q10_beds;
+    }
+
+    function buildQControls() {
+      setOptions(qEl('q7-beds'), OPTIONS.beds.map(b => ({ value: b, label: b })));
+      setOptions(qEl('q9-city'), OPTIONS.city.map(c => ({ value: c, label: c })));
+      setOptions(qEl('q9-year'), OPTIONS.year.map(y => ({ value: y, label: yearLabel(y) })));
+      setOptions(qEl('q10-campus'), OPTIONS.campus.map(c => ({ value: c, label: c })));
+      setOptions(qEl('q10-beds'), OPTIONS.beds.map(b => ({ value: b, label: b })));
+      showQControls();
+    }
+
+    function onQChange() {
+      QS = readQControls();
+      showQControls();
+      renderQ7_10();
+      writeURL(current);
+    }
+
+    // Column chart: one column per month. Value labels are shown only when there is room.
+    function drawColumns(id, items, label) {
+      const container = document.getElementById(id);
+      container.textContent = '';
+      const width = Math.max(300, container.clientWidth);
+      const ns = 'http://www.w3.org/2000/svg';
+      const el = (name, attrs) => {
+        const e = document.createElementNS(ns, name);
+        for (const k in attrs) e.setAttribute(k, attrs[k]);
+        return e;
+      };
+      const height = 230, top = 22, bottom = 26;
+      const plotH = height - top - bottom;
+      const step = width / items.length;
+      const barW = step * 0.7;
+      const max = Math.max(1, ...items.map(i => i.value));
+      const svg = el('svg', { viewBox: `0 0 ${width} ${height}`, width, height, 'aria-hidden': 'true' });
+      svg.appendChild(el('line', { class: 'zero', x1: 0, x2: width, y1: top + plotH, y2: top + plotH }));
+      items.forEach((it, i) => {
+        const cx = i * step + step / 2;
+        const h = (it.value / max) * plotH;
+        if (h > 0) {
+          svg.appendChild(el('rect', {
+            class: it.hl ? 'bar hl' : 'bar',
+            x: cx - barW / 2, y: top + plotH - h, width: barW, height: h, rx: 2
+          }));
+        }
+        if (step >= 32) {
+          const v = el('text', { x: cx, y: top + plotH - h - 6, 'text-anchor': 'middle', class: 'qvalue' });
+          v.textContent = fmtInt(it.value);
+          svg.appendChild(v);
+        }
+        const m = el('text', { x: cx, y: height - 8, 'text-anchor': 'middle', class: 'qlabel' });
+        m.textContent = it.label;
+        svg.appendChild(m);
+      });
+      container.setAttribute('aria-label', label);
+      container.appendChild(svg);
+    }
+
+    function clearChart(id) {
+      document.getElementById(id).textContent = '';
+    }
+
+    function drawQ7Chart() {
+      const r = QRES.q7;
+      if (!r) return;
+      if (r.rows.length === 0) { clearChart('q7-chart'); return; }
+      drawBars('q7-chart', r.rows.map(x => ({
+        label: x.name, value: x.median, text: fmtMoney(x.median), hl: r.lowest.includes(x)
+      })), `Median sale price by city for homes with ${QS.q7_beds} ${bedroomsWord(Number(QS.q7_beds))}, lowest first.`);
+    }
+
+    function drawQ8Chart() {
+      const r = QRES.q8;
+      if (!r) return;
+      if (r.rows.length === 0) { clearChart('q8-chart'); return; }
+      drawBars('q8-chart', r.rows.map(x => ({
+        label: x.name, value: x.median, text: daysText(x.median) + ' days', hl: r.shortest.includes(x)
+      })), 'Median days on market by city for the chosen price range, shortest first.');
+    }
+
+    function drawQ9Chart() {
+      const r = QRES.q9;
+      if (!r) return;
+      drawColumns('q9-chart', r.rows.map(x => ({
+        label: x.name.slice(0, 3), value: x.count, hl: r.most.includes(x)
+      })), `Sales by month in ${QS.q9_city}, ${QS.q9_year}, January to December.`);
+    }
+
+    function drawDynamicCharts() {
+      drawQ7Chart();
+      drawQ8Chart();
+      drawQ9Chart();
+    }
+
+    function renderQ7() {
+      const r = computeQ7(ALL, QS.q7_beds);
+      QRES.q7 = r;
+      const word = bedroomsWord(Number(QS.q7_beds));
+      qEl('q7-answer').textContent = r.rows.length === 0
+        ? `No sales in the price scope have ${QS.q7_beds} ${word}.`
+        : r.lowest.length === 1
+          ? `${r.lowest[0].name} has the lowest median sale price for homes with ${QS.q7_beds} ${word}, ` +
+            `at ${fmtMoney(r.lowest[0].median)} (${salesText(r.lowest[0].count)}).`
+          : `${joinNames(r.lowest.map(x => x.name))} tie for the lowest median sale price for homes with ` +
+            `${QS.q7_beds} ${word}, at ${fmtMoney(r.lowest[0].median)}.`;
+      fillBody('q7-body', r.rows.map(x => [x.name, fmtInt(x.count), fmtMoney(x.median)]));
+    }
+
+    function renderQ8() {
+      const lo = QS.q8_min, hi = QS.q8_max;
+      const r = computeQ8(ALL, lo, hi);
+      QRES.q8 = r;
+      qEl('q8-range').textContent = lo <= hi ? `Price range: ${fmtMoney(lo)} to ${fmtMoney(hi)}.` : '';
+      qEl('q8-answer').textContent = r.rows.length === 0
+        ? `No sales from ${fmtMoney(lo)} to ${fmtMoney(hi)} have both a list date and a contract date.`
+        : r.shortest.length === 1
+          ? `${r.shortest[0].name} has the shortest median days on market, at ${daysText(r.shortest[0].median)} days ` +
+            `(${salesText(r.shortest[0].count)} used).`
+          : `${joinNames(r.shortest.map(x => x.name))} tie for the shortest median days on market, at ` +
+            `${daysText(r.shortest[0].median)} days.`;
+      fillBody('q8-body', r.rows.map(x => [x.name, fmtInt(x.count), daysText(x.median)]));
+    }
+
+    function renderQ9() {
+      const c = QS.q9_city, y = QS.q9_year;
+      const r = computeQ9(ALL, c, y);
+      QRES.q9 = r;
+      const total = r.rows.reduce((a, x) => a + x.count, 0);
+      qEl('q9-answer').textContent = total === 0
+        ? `No sales with a sale date in ${y} are recorded for ${c}.`
+        : r.most.length === 1
+          ? `${r.most[0].name} had the most sales in ${c} in ${y}, with ${fmtInt(r.most[0].count)}.`
+          : `${joinNames(r.most.map(x => x.name))} tied for the most sales in ${c} in ${y}, with ` +
+            `${fmtInt(r.most[0].count)} each.`;
+      const note = qEl('q9-note');
+      note.hidden = y !== '2026';
+      note.textContent = 'Note: 2026 is partial. The data covers January to March only.';
+      fillBody('q9-body', r.rows.map(x => [x.name, fmtInt(x.count)]));
+    }
+
+    function renderQ10() {
+      const beds = QS.q10_beds;
+      const r = computeQ10(ALL, QS.q10_campus, QS.q10_budget, Number(beds));
+      const word = bedroomsWord(Number(beds));
+      const medianText = r.median === null ? '—' : daysText(r.median);
+      qEl('q10-answer').textContent = r.hi < PRICE_MIN
+        ? `No sales can meet this budget, because the price scope starts at ${fmtMoney(PRICE_MIN)}. Sales counted: 0.`
+        : r.count === 0
+          ? `No sales in ${QS.q10_campus} cost up to ${fmtMoney(r.hi)} and have at least ${beds} ${word}.`
+          : `${salesText(r.count)} in ${QS.q10_campus} cost up to ${fmtMoney(r.hi)} and have at least ${beds} ${word}. ` +
+            `Their median distance to campus is ${medianText} miles.`;
+      const tiles = qEl('q10-tiles');
+      tiles.textContent = '';
+      tiles.appendChild(tileEl('Sales counted', fmtInt(r.count)));
+      tiles.appendChild(tileEl('Median miles to campus', medianText));
+      fillBody('q10-body', [
+        ['Sales counted', fmtInt(r.count)],
+        ['Median miles to campus', medianText],
+        ['Maximum price used', fmtMoney(r.hi)],
+        ['Minimum bedrooms', beds]
+      ]);
+    }
+
+    function renderQ7_10() {
+      renderQ7();
+      renderQ8();
+      renderQ9();
+      renderQ10();
+      drawDynamicCharts();
+    }
+
     function renderKeyNumbers(stats, rangeEmpty) {
       if (stats.count === 0) {
         els.keyMedian.textContent = '—';
@@ -1005,10 +1417,17 @@
         for (const k of ['campus', 'city', 'year', 'beds', 'min', 'max', 'garage', 'basement', 'fireplace']) {
           els[k].addEventListener('change', onChange);
         }
+        // Read the Q7 to Q10 settings before anything writes the URL.
+        QS = qSettingsFromURL(new URLSearchParams(location.search), OPTIONS);
+        buildQControls();
+        for (const id of ['q7-beds', 'q8-min', 'q8-max', 'q9-city', 'q9-year', 'q10-campus', 'q10-budget', 'q10-beds']) {
+          qEl(id).addEventListener('change', onQChange);
+        }
         const start = filtersFromURL(new URLSearchParams(location.search), OPTIONS);
         showFilters(start);
         render(start);
         renderQuestions();
+        renderQ7_10();
 
         let lastWidth = document.getElementById('chart').clientWidth;
         window.addEventListener('resize', () => {
