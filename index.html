@@ -514,6 +514,21 @@
       </article>
     </section>
 
+    <section class="insights" id="insights" aria-labelledby="insights-heading">
+      <h2 id="insights-heading">Insights</h2>
+      <article class="insight">
+        <h3>P1. The $10,000 price floor barely moves city medians</h3>
+        <p id="ins-p1">Computing…</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">City</th><th scope="col" class="num">Sales, all</th><th scope="col" class="num">Median, no floor</th><th scope="col" class="num">Sales under $10,000</th><th scope="col" class="num">Median, $10,000 floor</th><th scope="col" class="num">Change</th></tr></thead>
+            <tbody id="ins-body"></tbody>
+          </table>
+        </div>
+        <p class="note">Before: every sale in the city. After: sales of $10,000 or more, with no upper limit. Only the floor changes between the two. The same figures come from scripts/insight_floor.py.</p>
+      </article>
+    </section>
+
     <section class="methods" id="methods" aria-labelledby="methods-heading">
       <h2 id="methods-heading">Data and methods</h2>
 
@@ -1699,6 +1714,61 @@
       drawDynamicCharts();
     }
 
+    // ---- Insights: the $10,000 floor, before and after, for four cities ----
+    const INSIGHT_CITIES = ['Carrboro, NC', 'Ann Arbor, MI', 'Athens, GA', 'Charlottesville, VA'];
+    const FLOOR = 10000;
+
+    function computeInsight(all) {
+      const groups = groupBy(all, s => s.city, s => s.price);
+      const rows = INSIGHT_CITIES.map(name => {
+        const prices = groups.get(name) || [];
+        const kept = prices.filter(p => p >= FLOOR);
+        const before = median(prices), after = median(kept);
+        return { name, all: prices.length, before, after, under: prices.length - kept.length,
+                 change: after - before, min: Math.min(...prices) };
+      });
+      const cities = [...groups.keys()];
+      const changed = cities.filter(c => {
+        const p = groups.get(c);
+        return median(p) !== median(p.filter(x => x >= FLOOR));
+      }).length;
+      const rankBefore = [...cities].sort((x, y) => median(groups.get(y)) - median(groups.get(x)));
+      const rankAfter = [...cities].sort((x, y) =>
+        median(groups.get(y).filter(p => p >= FLOOR)) - median(groups.get(x).filter(p => p >= FLOOR)));
+      const moved = cities.filter(c => rankBefore.indexOf(c) !== rankAfter.indexOf(c)).length;
+      return {
+        rows, changed, moved, cities: cities.length,
+        allUnder: all.filter(s => s.price < FLOOR).length, allCount: all.length
+      };
+    }
+
+    function renderInsights() {
+      const r = computeInsight(ALL);
+      const by = name => r.rows.find(x => x.name === name);
+      const signed = v => (v > 0 ? '+' : v < 0 ? '−' : '') + fmtMoney(Math.abs(v));
+      const phrase = x => x.change > 0 ? `rises by ${fmtMoney(x.change)}`
+        : x.change < 0 ? `falls by ${fmtMoney(-x.change)}` : 'does not change';
+      const c = by('Carrboro, NC'), a = by('Ann Arbor, MI'), t = by('Athens, GA');
+      const rankSentence = r.moved === 0
+        ? 'The order of the cities by median is the same with and without the floor.'
+        : `${r.moved} cities change position in the ranking by median.`;
+      qEl('ins-p1').textContent =
+        `The $10,000 floor leaves most city medians where they were. Removing sales under $10,000 changes the ` +
+        `median in only ${r.changed} of ${r.cities} cities. In Carrboro, NC, the median ${phrase(c)}, from ` +
+        `${fmtMoney(c.before)} to ${fmtMoney(c.after)}. That city has ${fmtInt(c.under)} sales under the floor out of ` +
+        `${fmtInt(c.all)}, so each low sale carries more weight there. In Ann Arbor, MI, the median ${phrase(a)}, ` +
+        `from ${fmtMoney(a.before)} to ${fmtMoney(a.after)}, with ${fmtInt(a.under)} sales under the floor out of ` +
+        `${fmtInt(a.all)}. Athens, GA has ${fmtInt(t.under)} sales under $10,000, including one at ${fmtMoney(t.min)}, ` +
+        `yet its median ${t.change === 0 ? 'stays at' : 'moves to'} ${fmtMoney(t.after)}. A median is the middle sale, ` +
+        `so a few very low prices hardly move it. Across all cities, the floor removes ${fmtInt(r.allUnder)} of the ` +
+        `${fmtInt(r.allCount)} sales in the data. ${rankSentence} Because the floor moves so few medians, ` +
+        `it does not change which cities look most expensive.`;
+      fillBody('ins-body', r.rows.map(x => [
+        x.name, fmtInt(x.all), fmtMoney(x.before), fmtInt(x.under), fmtMoney(x.after),
+        x.change === 0 ? '$0' : signed(x.change)
+      ]));
+    }
+
     // Data and methods: counts computed from the rows in memory.
     function renderMethods() {
       fillBody('methods-body', computeMethods(ALL).map(([label, value]) => [label, fmtInt(value)]));
@@ -1904,6 +1974,7 @@
         renderQuestions();
         renderQ7_10();
         renderMethods();
+        renderInsights();
 
         let lastWidth = document.getElementById('chart').clientWidth;
         window.addEventListener('resize', () => {
