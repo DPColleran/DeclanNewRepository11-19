@@ -3,7 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>College-Town Home Prices</title>
+  <title>Home prices in college towns | College-town home sales</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
   <!-- An empty icon, so the browser doesn't log an error looking for favicon.ico -->
   <link rel="icon" href="data:,">
   <script>
@@ -15,6 +18,7 @@
     } catch (e) { /* storage blocked: follow the operating system */ }
   </script>
   <style>
+    *, *::before, *::after { box-sizing: border-box; }
     :root {
       color-scheme: light;
       --surface: #fcfcfb;
@@ -23,6 +27,9 @@
       --grid: #e4e3df;
       --bar: #2a78d6;
       --bar-hover: #1f5fae;
+      --accent: #b94a0c;
+      --font-head: 'Fraunces', Georgia, serif;
+      --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
     }
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) {
@@ -33,6 +40,7 @@
         --grid: #3a3a37;
         --bar: #3987e5;
         --bar-hover: #6aa6ee;
+        --accent: #f59e5b;
       }
     }
     :root[data-theme="dark"] {
@@ -43,17 +51,23 @@
       --grid: #3a3a37;
       --bar: #3987e5;
       --bar-hover: #6aa6ee;
+      --accent: #f59e5b;
     }
     body {
       max-width: 48rem;
       margin: 0 auto;
       padding: 2rem 1rem;
-      font-family: system-ui, sans-serif;
+      font-family: var(--font-body);
       line-height: 1.5;
       background: var(--surface);
       color: var(--text-primary);
     }
+    h1, h2, h3 { font-family: var(--font-head); line-height: 1.2; }
+    h1 { font-size: 2rem; }
     .note { color: var(--text-secondary); }
+    .chart-title { font-weight: 600; margin: 1.25rem 0 0.25rem; }
+    .axis-label { color: var(--text-secondary); font-size: 0.8125rem; margin: 0.25rem 0 0; }
+    .empty-chart { color: var(--text-secondary); }
     .filters { margin: 1.5rem 0; }
     .filters-grid {
       display: grid;
@@ -106,6 +120,7 @@
     #chart svg { display: block; width: 100%; height: auto; overflow: visible; }
     #chart text { fill: var(--text-secondary); font-size: 12px; }
     #chart .bar { fill: var(--bar); }
+    #chart .bar.hl { fill: var(--accent); }
     #chart .row:hover .bar, #chart .row:focus .bar { fill: var(--bar-hover); }
     #chart .row:focus { outline: none; }
     #chart .gridline { stroke: var(--grid); stroke-width: 1; }
@@ -134,11 +149,11 @@
     .qchart text { fill: var(--text-secondary); font-size: 12px; }
     .qchart .qlabel { fill: var(--text-primary); font-size: 13px; }
     .qchart .qvalue { fill: var(--text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
-    .qchart .bar { fill: var(--text-secondary); fill-opacity: 0.45; }
-    .qchart .bar.hl { fill: var(--bar); fill-opacity: 1; }
+    .qchart .bar { fill: var(--bar); fill-opacity: 0.45; }
+    .qchart .bar.hl { fill: var(--accent); fill-opacity: 1; }
     .qchart .zero { stroke: var(--text-secondary); stroke-width: 1; }
     .qchart .slope-same { stroke: var(--grid); stroke-width: 2; }
-    .qchart .slope-moved { stroke: var(--bar); stroke-width: 2.5; }
+    .qchart .slope-moved { stroke: var(--accent); stroke-width: 2.5; }
     .qchart .slope-head { fill: var(--text-primary); font-size: 13px; font-weight: 600; }
     .topbar { display: flex; justify-content: flex-end; }
     .theme-toggle {
@@ -152,6 +167,28 @@
       cursor: pointer;
     }
     .theme-toggle:focus-visible { outline: 2px solid var(--bar); outline-offset: 2px; }
+    @media (max-width: 600px) {
+      .table-wrap { overflow: visible; }
+      .table-wrap table, .table-wrap tbody, .table-wrap tr, .table-wrap td { display: block; width: 100%; }
+      .table-wrap thead { display: none; }
+      .table-wrap tr { border-bottom: 1px solid var(--grid); padding: 0.5rem 0; }
+      .table-wrap td { border: none; padding: 0.15rem 0; text-align: right; overflow-wrap: anywhere; }
+      .table-wrap td::before {
+        content: attr(data-label);
+        float: left;
+        font-weight: 600;
+        color: var(--text-secondary);
+        padding-right: 0.75rem;
+      }
+      .table-wrap td:first-child { text-align: left; font-weight: 600; font-size: 1rem; }
+      .table-wrap td:first-child::before { content: none; }
+      /* The city table keeps its headings, because they hold the sort buttons. */
+      #city-table thead { display: block; }
+      #city-table thead tr { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; border: none; padding: 0.25rem 0; }
+      #city-table th { display: block; border: none; padding: 0; }
+      #city-table th.num .sort-btn { justify-content: flex-start; width: auto; }
+      #city-table td:first-child { text-align: left; }
+    }
     footer { margin-top: 3rem; font-size: 0.875rem; color: var(--text-secondary); }
   </style>
 </head>
@@ -162,7 +199,7 @@
     </div>
     <h1>Home prices in college towns</h1>
     <p>Median sale price of homes sold in each city of the College-town home sales dataset.</p>
-    <p class="note" id="rule">Loading data…</p>
+    <p class="note" id="rule">Loading the sales data. This takes a few seconds.</p>
 
     <section class="filters" aria-labelledby="filters-heading">
       <h2 id="filters-heading">Filter the sales</h2>
@@ -244,6 +281,7 @@
     <figure>
       <figcaption>Median sale price by city</figcaption>
       <div id="chart" role="img" aria-label="Horizontal bar chart of median sale price by city. The same values are in the table below."></div>
+      <p class="axis-label">Median sale price (USD). Each bar is one city. The table below gives the same figures.</p>
       <div id="tooltip" hidden></div>
     </figure>
 
@@ -261,6 +299,32 @@
         <tbody></tbody>
       </table>
     </div>
+    <section class="compare" id="compare" aria-labelledby="compare-heading">
+      <h2 id="compare-heading">Compare two places</h2>
+      <p class="note">Uses the sales that match the filters above, including the price rule and the living-area range.</p>
+      <div class="filters-grid filters">
+        <label>Compare
+          <select id="cmp-type">
+            <option value="city">Cities</option>
+            <option value="campus">Campus areas</option>
+          </select>
+        </label>
+        <label>First
+          <select id="cmp-a"></select>
+        </label>
+        <label>Second
+          <select id="cmp-b"></select>
+        </label>
+      </div>
+      <p class="answer" id="cmp-answer">Loading…</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Measure</th><th scope="col" class="num" id="cmp-head-a">First</th><th scope="col" class="num" id="cmp-head-b">Second</th></tr></thead>
+          <tbody id="cmp-body"></tbody>
+        </table>
+      </div>
+    </section>
+
     <section class="questions" id="questions" aria-labelledby="questions-heading">
       <h2 id="questions-heading">Six questions across the full dataset</h2>
       <p class="note">These answers use every sale in the price scope, $10,000 to $5,000,000, except Q2, which uses all rows with no price rule. The filters above do not change them.</p>
@@ -268,7 +332,9 @@
       <article class="question" id="q1">
         <h3>Q1. Which city has the highest median sale price?</h3>
         <p class="answer" id="q1-answer">Computing…</p>
+        <p class="chart-title">Median sale price by city, highest first</p>
         <div class="qchart" id="q1-chart" role="img" aria-label="Horizontal bar chart of median sale price for each city, highest to lowest. The top city is highlighted. The same values are in the table below."></div>
+        <p class="axis-label">Median sale price (USD). The top city is highlighted.</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th scope="col">City</th><th scope="col" class="num">Sales counted</th><th scope="col" class="num">Median sale price</th></tr></thead>
@@ -281,7 +347,9 @@
         <h3>Q2. Which city's mean is furthest above its median?</h3>
         <p class="note">Gap = (mean − median) ÷ median, using all rows.</p>
         <p class="answer" id="q2-answer">Computing…</p>
+        <p class="chart-title">Gap between mean and median, all rows</p>
         <div class="qchart" id="q2-chart" role="img" aria-label="Bar chart of the percent by which each city's mean sale price is above its median, using all rows. The largest gap is highlighted. The same values are in the table below."></div>
+        <p class="axis-label">Gap as a percent of the median. The largest gap is highlighted.</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th scope="col">City</th><th scope="col" class="num">Sales (all rows)</th><th scope="col" class="num">Mean sale price</th><th scope="col" class="num">Median sale price</th><th scope="col" class="num">Gap</th></tr></thead>
@@ -294,7 +362,9 @@
         <h3>Q3. How do city ranks by mean sale price change when invalid prices are removed?</h3>
         <p class="note">Rank 1 is the highest mean. Places gained (+) or lost (−) = rank with all rows minus rank with valid prices only.</p>
         <p class="answer" id="q3-answer">Computing…</p>
+        <p class="chart-title">Rank by mean sale price</p>
         <div class="qchart" id="q3-chart" role="img" aria-label="Slope chart showing each city's rank by mean sale price with all rows on the left and valid prices only on the right. Cities that change rank are highlighted. The same values are in the table below."></div>
+        <p class="axis-label">Rank, 1 is highest. Lines that change rank are highlighted.</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th scope="col">City</th><th scope="col" class="num">Mean, all rows</th><th scope="col" class="num">Rank, all rows</th><th scope="col" class="num">Mean, valid prices</th><th scope="col" class="num">Rank, valid prices</th><th scope="col" class="num">Places gained or lost</th></tr></thead>
@@ -306,7 +376,9 @@
       <article class="question" id="q4">
         <h3>Q4. How did median sale price change by campus area from 2024 to 2025?</h3>
         <p class="answer" id="q4-answer">Computing…</p>
+        <p class="chart-title">Change in median sale price, 2024 to 2025</p>
         <div class="qchart" id="q4-chart" role="img" aria-label="Bar chart of the percent change in median sale price from 2024 to 2025 for each campus area. The largest increase is highlighted. The same values are in the table below."></div>
+        <p class="axis-label">Percent change. The largest increase is highlighted.</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th scope="col">Campus area</th><th scope="col" class="num">Median 2024</th><th scope="col" class="num">Sales 2024</th><th scope="col" class="num">Median 2025</th><th scope="col" class="num">Sales 2025</th><th scope="col" class="num">Change</th></tr></thead>
@@ -319,7 +391,9 @@
         <h3>Q5. What is the median days on market by campus area?</h3>
         <p class="note">Days on market = contract date minus list date, for sales with both dates.</p>
         <p class="answer" id="q5-answer">Computing…</p>
+        <p class="chart-title">Median days on market by campus area</p>
         <div class="qchart" id="q5-chart" role="img" aria-label="Bar chart of median days on market for each campus area. The slowest is highlighted. The same values are in the table below."></div>
+        <p class="axis-label">Median days, contract date minus list date. The slowest is highlighted.</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th scope="col">Campus area</th><th scope="col" class="num">Sales with both dates</th><th scope="col" class="num">Median days on market</th></tr></thead>
@@ -332,7 +406,9 @@
         <h3>Q6. What is the tax burden by campus area?</h3>
         <p class="note">Tax burden = total annual property tax ÷ total sale price. Uses sales in the price scope with a tax amount above $0 and below 10% of the sale price.</p>
         <p class="answer" id="q6-answer">Computing…</p>
+        <p class="chart-title">Tax burden by campus area</p>
         <div class="qchart" id="q6-chart" role="img" aria-label="Bar chart of tax burden as a percent of total sale price for each campus area. The highest is highlighted. The same values are in the table below."></div>
+        <p class="axis-label">Total annual tax as a percent of total sale price. The highest is highlighted.</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th scope="col">Campus area</th><th scope="col" class="num">Sales counted</th><th scope="col" class="num">Total annual tax</th><th scope="col" class="num">Total sale price</th><th scope="col" class="num">Tax burden</th></tr></thead>
@@ -354,7 +430,9 @@
           </label>
         </div>
         <p class="answer" id="q7-answer">Computing…</p>
+        <p class="chart-title">Lowest median sale price by city, for a bedroom count</p>
         <div class="qchart" id="q7-chart" role="img" aria-label="Horizontal bar chart of median sale price by city for the chosen bedroom count, lowest first. The lowest city is highlighted. The same values are in the table below."></div>
+        <p class="axis-label">Median sale price (USD). The lowest is highlighted.</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th scope="col">City</th><th scope="col" class="num">Sales</th><th scope="col" class="num">Median sale price</th></tr></thead>
@@ -376,7 +454,9 @@
         </div>
         <p class="note" id="q8-range"></p>
         <p class="answer" id="q8-answer">Computing…</p>
+        <p class="chart-title">Shortest median days on market by city, for a price range</p>
         <div class="qchart" id="q8-chart" role="img" aria-label="Horizontal bar chart of median days on market by city, shortest first. The shortest is highlighted. The same values are in the table below."></div>
+        <p class="axis-label">Median days on market. The shortest is highlighted.</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th scope="col">City</th><th scope="col" class="num">Sales used</th><th scope="col" class="num">Median days on market</th></tr></thead>
@@ -398,7 +478,9 @@
         </div>
         <p class="answer" id="q9-answer">Computing…</p>
         <p class="note" id="q9-note" hidden></p>
+        <p class="chart-title">Sales by month</p>
         <div class="qchart" id="q9-chart" role="img" aria-label="Column chart of sales by month, January to December. The month with the most sales is highlighted. The same values are in the table below."></div>
+        <p class="axis-label">Sales in each month of sale. The busiest month is highlighted.</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th scope="col">Month</th><th scope="col" class="num">Sales</th></tr></thead>
@@ -429,6 +511,21 @@
             <tbody id="q10-body"></tbody>
           </table>
         </div>
+      </article>
+    </section>
+
+    <section class="insights" id="insights" aria-labelledby="insights-heading">
+      <h2 id="insights-heading">Insights</h2>
+      <article class="insight">
+        <h3>P1. The $10,000 price floor barely moves city medians</h3>
+        <p id="ins-p1">Computing…</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">City</th><th scope="col" class="num">Sales, all</th><th scope="col" class="num">Median, no floor</th><th scope="col" class="num">Sales under $10,000</th><th scope="col" class="num">Median, $10,000 floor</th><th scope="col" class="num">Change</th></tr></thead>
+            <tbody id="ins-body"></tbody>
+          </table>
+        </div>
+        <p class="note">Before: every sale in the city. After: sales of $10,000 or more, with no upper limit. Only the floor changes between the two. The same figures come from scripts/insight_floor.py.</p>
       </article>
     </section>
 
@@ -1052,7 +1149,13 @@
       };
       const container = document.getElementById('chart');
       container.textContent = '';
-      if (cities.length === 0) return;
+      if (cities.length === 0) {
+        const msg = document.createElement('p');
+        msg.className = 'empty-chart';
+        msg.textContent = 'No cities have sales that match these filters. Try choosing “All” or “Any” for one of them.';
+        container.appendChild(msg);
+        return;
+      }
       // Draw at the container's real width so text stays 12px on phones too.
       const width = Math.max(300, container.clientWidth);
       const narrow = width < 500;
@@ -1141,6 +1244,16 @@
         tr.innerHTML = `<td>${c.name}</td><td class="num">${fmtInt(c.count)}</td><td class="num">${fmtMoney(c.median)}</td>`;
         tbody.appendChild(tr);
       }
+      if (cities.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 3;
+        td.className = 'empty-chart';
+        td.textContent = 'No cities have sales that match these filters.';
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+      }
+      labelRows(tbody);
       updateSortHeaders();
     }
 
@@ -1165,6 +1278,14 @@
       return names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
     }
 
+    // On phones each row shows its column names beside the values, so the labels come from the table heading.
+    function labelRows(tbody) {
+      const heads = [...tbody.closest('table').querySelectorAll('thead th')].map(th => th.textContent.trim());
+      for (const tr of tbody.querySelectorAll('tr')) {
+        [...tr.children].forEach((td, i) => { td.dataset.label = heads[i] || ''; });
+      }
+    }
+
     function fillBody(id, rows) {
       const tbody = document.getElementById(id);
       tbody.textContent = '';
@@ -1178,6 +1299,7 @@
         });
         tbody.appendChild(tr);
       }
+      labelRows(tbody);
     }
 
     // Horizontal bars. Labels sit above each bar so long campus names still fit on a phone.
@@ -1592,9 +1714,115 @@
       drawDynamicCharts();
     }
 
+    // ---- Insights: the $10,000 floor, before and after, for four cities ----
+    const INSIGHT_CITIES = ['Carrboro, NC', 'Ann Arbor, MI', 'Athens, GA', 'Charlottesville, VA'];
+    const FLOOR = 10000;
+
+    function computeInsight(all) {
+      const groups = groupBy(all, s => s.city, s => s.price);
+      const rows = INSIGHT_CITIES.map(name => {
+        const prices = groups.get(name) || [];
+        const kept = prices.filter(p => p >= FLOOR);
+        const before = median(prices), after = median(kept);
+        return { name, all: prices.length, before, after, under: prices.length - kept.length,
+                 change: after - before, min: Math.min(...prices) };
+      });
+      const cities = [...groups.keys()];
+      const changed = cities.filter(c => {
+        const p = groups.get(c);
+        return median(p) !== median(p.filter(x => x >= FLOOR));
+      }).length;
+      const rankBefore = [...cities].sort((x, y) => median(groups.get(y)) - median(groups.get(x)));
+      const rankAfter = [...cities].sort((x, y) =>
+        median(groups.get(y).filter(p => p >= FLOOR)) - median(groups.get(x).filter(p => p >= FLOOR)));
+      const moved = cities.filter(c => rankBefore.indexOf(c) !== rankAfter.indexOf(c)).length;
+      return {
+        rows, changed, moved, cities: cities.length,
+        allUnder: all.filter(s => s.price < FLOOR).length, allCount: all.length
+      };
+    }
+
+    function renderInsights() {
+      const r = computeInsight(ALL);
+      const by = name => r.rows.find(x => x.name === name);
+      const signed = v => (v > 0 ? '+' : v < 0 ? '−' : '') + fmtMoney(Math.abs(v));
+      const phrase = x => x.change > 0 ? `rises by ${fmtMoney(x.change)}`
+        : x.change < 0 ? `falls by ${fmtMoney(-x.change)}` : 'does not change';
+      const c = by('Carrboro, NC'), a = by('Ann Arbor, MI'), t = by('Athens, GA');
+      const rankSentence = r.moved === 0
+        ? 'The order of the cities by median is the same with and without the floor.'
+        : `${r.moved} cities change position in the ranking by median.`;
+      qEl('ins-p1').textContent =
+        `The $10,000 floor leaves most city medians where they were. Removing sales under $10,000 changes the ` +
+        `median in only ${r.changed} of ${r.cities} cities. In Carrboro, NC, the median ${phrase(c)}, from ` +
+        `${fmtMoney(c.before)} to ${fmtMoney(c.after)}. That city has ${fmtInt(c.under)} sales under the floor out of ` +
+        `${fmtInt(c.all)}, so each low sale carries more weight there. In Ann Arbor, MI, the median ${phrase(a)}, ` +
+        `from ${fmtMoney(a.before)} to ${fmtMoney(a.after)}, with ${fmtInt(a.under)} sales under the floor out of ` +
+        `${fmtInt(a.all)}. Athens, GA has ${fmtInt(t.under)} sales under $10,000, including one at ${fmtMoney(t.min)}, ` +
+        `yet its median ${t.change === 0 ? 'stays at' : 'moves to'} ${fmtMoney(t.after)}. A median is the middle sale, ` +
+        `so a few very low prices hardly move it. Across all cities, the floor removes ${fmtInt(r.allUnder)} of the ` +
+        `${fmtInt(r.allCount)} sales in the data. ${rankSentence} Because the floor moves so few medians, ` +
+        `it does not change which cities look most expensive.`;
+      fillBody('ins-body', r.rows.map(x => [
+        x.name, fmtInt(x.all), fmtMoney(x.before), fmtInt(x.under), fmtMoney(x.after),
+        x.change === 0 ? '$0' : signed(x.change)
+      ]));
+    }
+
     // Data and methods: counts computed from the rows in memory.
     function renderMethods() {
       fillBody('methods-body', computeMethods(ALL).map(([label, value]) => [label, fmtInt(value)]));
+    }
+
+    // ---- Compare two places: uses the sales that pass the filters ----
+    let CMP = { type: 'city', a: 'Ann Arbor, MI', b: 'Madison, WI' };
+
+    function cmpNames() {
+      return CMP.type === 'campus' ? OPTIONS.campus : OPTIONS.city;
+    }
+
+    function cmpSetup() {
+      const names = cmpNames();
+      const fill = (select, value) => {
+        setOptions(select, names.map(n => ({ value: n, label: n })));
+        select.value = names.includes(value) ? value : names[0];
+      };
+      qEl('cmp-type').value = CMP.type;
+      fill(qEl('cmp-a'), CMP.a);
+      fill(qEl('cmp-b'), CMP.b);
+      CMP.a = qEl('cmp-a').value;
+      CMP.b = qEl('cmp-b').value;
+    }
+
+    function renderCompare(sales) {
+      const key = CMP.type === 'campus' ? 'campus' : 'city';
+      const stats = name => {
+        const prices = sales.filter(s => s[key] === name).map(s => s.price);
+        return { count: prices.length, median: prices.length ? median(prices) : null };
+      };
+      const a = stats(CMP.a), b = stats(CMP.b);
+      qEl('cmp-head-a').textContent = CMP.a;
+      qEl('cmp-head-b').textContent = CMP.b;
+      let answer;
+      if (CMP.a === CMP.b) {
+        answer = 'Choose two different places to compare.';
+      } else if (a.count === 0 || b.count === 0) {
+        const missing = [CMP.a, CMP.b].filter((n, i) => (i === 0 ? a : b).count === 0);
+        answer = `No sales match for ${missing.join(' and ')} under these filters.`;
+      } else {
+        const diff = a.median - b.median;
+        const change = diff === 0
+          ? 'The two medians are equal.'
+          : `${CMP.a} is ${fmtMoney(Math.abs(diff))} ${diff > 0 ? 'higher' : 'lower'} than ${CMP.b}, ` +
+            `${pctText(Math.abs(diff) / b.median)}.`;
+        answer = `${CMP.a} has a median sale price of ${fmtMoney(a.median)} from ${salesText(a.count)}. ` +
+          `${CMP.b} has ${fmtMoney(b.median)} from ${salesText(b.count)}. ${change}`;
+      }
+      qEl('cmp-answer').textContent = answer;
+      fillBody('cmp-body', [
+        ['Median sale price', a.median === null ? '—' : fmtMoney(a.median), b.median === null ? '—' : fmtMoney(b.median)],
+        ['Number of sales', fmtInt(a.count), fmtInt(b.count)]
+      ]);
     }
 
     function renderKeyNumbers(stats, rangeEmpty) {
@@ -1632,6 +1860,7 @@
       const cities = citySummaries(sales);
       drawChart(cities);
       fillTable(cities);
+      renderCompare(none ? [] : sales);
       writeURL(f);
     }
 
@@ -1714,6 +1943,21 @@
         for (const k of ['areaMinRange', 'areaMaxRange', 'areaMinNum', 'areaMaxNum']) {
           els[k].addEventListener('change', onChange);
         }
+        cmpSetup();
+        qEl('cmp-type').addEventListener('change', () => {
+          CMP.type = qEl('cmp-type').value; // set first: cmpNames() depends on it
+          CMP.a = cmpNames()[0];
+          CMP.b = cmpNames()[1];
+          cmpSetup();
+          render(current);
+        });
+        for (const id of ['cmp-a', 'cmp-b']) {
+          qEl(id).addEventListener('change', () => {
+            CMP.a = qEl('cmp-a').value;
+            CMP.b = qEl('cmp-b').value;
+            render(current);
+          });
+        }
         // Read the Q7 to Q10 settings before anything writes the URL.
         QS = qSettingsFromURL(new URLSearchParams(location.search), OPTIONS);
         buildQControls();
@@ -1730,6 +1974,7 @@
         renderQuestions();
         renderQ7_10();
         renderMethods();
+        renderInsights();
 
         let lastWidth = document.getElementById('chart').clientWidth;
         window.addEventListener('resize', () => {
