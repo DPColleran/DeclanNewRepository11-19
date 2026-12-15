@@ -80,6 +80,9 @@ def load():
                 "basement": r["has_basement"],
                 "fireplace": r["has_fireplace"],
                 "sale_date": r["sale_date"],
+                # Blank or 0 living area means unknown, so it is None.
+                "living": None if r["living_area_sqft"].strip() in ("", "0") or float(r["living_area_sqft"]) == 0
+                          else float(r["living_area_sqft"]),
             })
         return out
 

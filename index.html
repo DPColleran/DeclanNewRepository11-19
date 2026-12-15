@@ -73,6 +73,12 @@
       min-width: 0;
     }
     .filters #filter-msg { margin: 0.75rem 0 0; color: var(--text-primary); font-weight: 600; }
+    .area-filter { border: 1px solid var(--grid); border-radius: 6px; padding: 0.5rem 0.75rem 0.75rem; margin: 0.75rem 0 0; min-width: 0; }
+    .area-filter legend { font-weight: 600; padding: 0 0.25rem; }
+    .area-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin: 0.5rem 0; }
+    .area-row label { font-weight: 600; min-width: 4.5rem; }
+    .area-row input[type="number"] { width: 9rem; }
+    .area-row input[type="range"] { flex: 1 1 10rem; min-width: 0; width: auto; padding: 0; accent-color: var(--bar); }
     .key { display: flex; flex-wrap: wrap; gap: 1.5rem 2.5rem; margin: 1.5rem 0 0; }
     .stat { display: flex; flex-direction: column; }
     .stat .label { color: var(--text-secondary); font-size: 0.9375rem; }
@@ -188,6 +194,20 @@
             </select>
           </label>
         </div>
+        <fieldset class="area-filter">
+          <legend>Living area (sq ft)</legend>
+          <div class="area-row">
+            <label for="area-min-num">Minimum</label>
+            <input id="area-min-num" type="number" inputmode="numeric" step="1">
+            <input id="area-min-range" type="range" step="1" aria-label="Minimum living area, slider">
+          </div>
+          <div class="area-row">
+            <label for="area-max-num">Maximum</label>
+            <input id="area-max-num" type="number" inputmode="numeric" step="1">
+            <input id="area-max-range" type="range" step="1" aria-label="Maximum living area, slider">
+          </div>
+          <p class="note" id="area-note" hidden></p>
+        </fieldset>
         <p id="filter-msg" hidden></p>
       </form>
     </section>
@@ -504,7 +524,7 @@
         price: col('sale_price'), beds: col('beds'), garage: col('has_garage'),
         basement: col('has_basement'), fireplace: col('has_fireplace'),
         list: col('list_date'), contract: col('contract_date'), tax: col('tax_annual_amount'),
-        miles: col('miles_to_campus'), street: col('address_street'), zip: col('zipcode'), listing: col('listing_id')
+        miles: col('miles_to_campus'), street: col('address_street'), zip: col('zipcode'), listing: col('listing_id'), living: col('living_area_sqft')
       };
       const sales = [];
       for (const row of rows.slice(1)) {
@@ -524,6 +544,7 @@
           miles: row[i.miles] === '' ? null : Number(row[i.miles]), // null when not reported
           address: [row[i.street], row[i.city], row[i.state], row[i.zip]].join('|'),
           listingId: row[i.listing],
+          area: row[i.living] === '' || Number(row[i.living]) === 0 ? null : Number(row[i.living]), // null = unknown
           month: row[i.date] ? Number(row[i.date].slice(5, 7)) : null // 1 to 12; null when sale_date is blank
         });
       }
@@ -542,6 +563,8 @@
       if (f.garage !== 'any' && sale.garage !== f.garage) return false;
       if (f.basement !== 'any' && sale.basement !== f.basement) return false;
       if (f.fireplace !== 'any' && sale.fireplace !== f.fireplace) return false;
+      // The full default range keeps sales with an unknown area. Any narrower range leaves them out.
+      if (!f.areaFull && (sale.area === null || sale.area < f.areaMin || sale.area > f.areaMax)) return false;
       return true;
     }
 
@@ -852,8 +875,30 @@
       return Math.min(PRICE_MAX, Math.max(PRICE_MIN, v));
     }
 
+    // Living-area bounds come from the data: the lowest and highest valid values. Set once at load.
+    let AREA = { min: 0, max: 0 };
+    function areaBounds(all) {
+      let lo = Infinity, hi = -Infinity;
+      for (const s of all) {
+        if (s.area === null) continue;
+        if (s.area < lo) lo = s.area;
+        if (s.area > hi) hi = s.area;
+      }
+      return { min: lo, max: hi };
+    }
+    const clampArea = v => Math.min(AREA.max, Math.max(AREA.min, v));
+
     function normalize(f) {
-      return { ...f, min: clampPrice(f.min), max: clampPrice(f.max) };
+      const areaMin = clampArea(f.areaMin ?? AREA.min);
+      const areaMax = clampArea(f.areaMax ?? AREA.max);
+      return {
+        ...f,
+        min: clampPrice(f.min),
+        max: clampPrice(f.max),
+        areaMin,
+        areaMax,
+        areaFull: areaMin === AREA.min && areaMax === AREA.max
+      };
     }
 
     // Reads filter values from the URL. Anything unknown or invalid falls back to the default.
@@ -871,6 +916,9 @@
       const lo = parsePrice(params.get('min')), hi = parsePrice(params.get('max'));
       if (lo !== null) f.min = lo;
       if (hi !== null) f.max = hi;
+      const aLo = parsePrice(params.get('area_min')), aHi = parsePrice(params.get('area_max'));
+      if (aLo !== null) f.areaMin = aLo;
+      if (aHi !== null) f.areaMax = aHi;
       return normalize(f);
     }
 
@@ -880,6 +928,7 @@
       for (const k of Object.keys(DEFAULT_FILTERS)) {
         if (String(f[k]) !== String(DEFAULT_FILTERS[k])) q.set(k, f[k]);
       }
+      if (!f.areaFull) { q.set('area_min', String(f.areaMin)); q.set('area_max', String(f.areaMax)); }
       return q.toString();
     }
 
@@ -921,6 +970,10 @@
       els.garage.value = f.garage;
       els.basement.value = f.basement;
       els.fireplace.value = f.fireplace;
+      els.areaMinNum.value = f.areaMin;
+      els.areaMinRange.value = f.areaMin;
+      els.areaMaxNum.value = f.areaMax;
+      els.areaMaxRange.value = f.areaMax;
     }
 
     function readForm() {
@@ -933,7 +986,9 @@
         max: parsePrice(els.max.value) ?? PRICE_MAX,
         garage: els.garage.value,
         basement: els.basement.value,
-        fireplace: els.fireplace.value
+        fireplace: els.fireplace.value,
+        areaMin: parsePrice(els.areaMinNum.value) ?? AREA.min,
+        areaMax: parsePrice(els.areaMaxNum.value) ?? AREA.max
       };
     }
 
@@ -1491,13 +1546,24 @@
 
     function render(f) {
       current = f;
-      const rangeEmpty = f.min > f.max;
-      const sales = rangeEmpty ? [] : filterSales(ALL, f);
-      els.filterMsg.hidden = !rangeEmpty;
-      els.filterMsg.textContent = rangeEmpty
+      const priceEmpty = f.min > f.max;
+      const areaEmpty = f.areaMin > f.areaMax;
+      const none = priceEmpty || areaEmpty;
+      const sales = none ? [] : filterSales(ALL, f);
+      els.filterMsg.hidden = !none;
+      els.filterMsg.textContent = priceEmpty
         ? 'The price from is higher than the price to, so no sales match. Change one of the prices.'
-        : '';
-      renderKeyNumbers(summarize(sales), rangeEmpty);
+        : areaEmpty
+          ? 'The minimum living area is higher than the maximum, so no sales match. Change one of the areas.'
+          : '';
+      // A narrowed living-area range leaves out sales with a blank or 0 area. Say how many.
+      const leftOut = !none && !f.areaFull
+        ? filterSales(ALL, { ...f, areaFull: true }).filter(s => s.area === null).length
+        : 0;
+      els.areaNote.hidden = leftOut === 0;
+      els.areaNote.textContent =
+        `${fmtInt(leftOut)} sales with a blank or zero living area are left out while the range is narrowed.`;
+      renderKeyNumbers(summarize(sales), none);
       const cities = citySummaries(sales);
       drawChart(cities);
       fillTable(cities);
@@ -1508,6 +1574,23 @@
       const f = normalize(readForm());
       showFilters(f);
       render(f);
+    }
+
+    // While a visitor types or drags, update the results without rewriting the boxes they are using.
+    function renderFromForm() {
+      render(normalize(readForm()));
+    }
+
+    function syncRangeFromBox(box, range) {
+      const v = parsePrice(box.value);
+      if (v !== null) range.value = clampArea(v);
+    }
+
+    function setAreaLimits() {
+      for (const k of ['areaMinNum', 'areaMaxNum', 'areaMinRange', 'areaMaxRange']) {
+        els[k].min = AREA.min;
+        els[k].max = AREA.max;
+      }
     }
 
     els = {
@@ -1523,13 +1606,20 @@
       filterMsg: document.getElementById('filter-msg'),
       keyMedian: document.getElementById('key-median'),
       keyCount: document.getElementById('key-count'),
-      keyEmpty: document.getElementById('key-empty')
+      keyEmpty: document.getElementById('key-empty'),
+      areaMinNum: document.getElementById('area-min-num'),
+      areaMinRange: document.getElementById('area-min-range'),
+      areaMaxNum: document.getElementById('area-max-num'),
+      areaMaxRange: document.getElementById('area-max-range'),
+      areaNote: document.getElementById('area-note')
     };
 
     fetch('data/college_town_home_sales.csv')
       .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
       .then(text => {
         ALL = buildSales(parseCSV(text));
+        AREA = areaBounds(ALL);
+        setAreaLimits();
         OPTIONS = optionValues(ALL);
         const excluded = ALL.filter(s => !inScope(s)).length;
         document.getElementById('rule').textContent =
@@ -1538,6 +1628,25 @@
 
         buildControls();
         for (const k of ['campus', 'city', 'year', 'beds', 'min', 'max', 'garage', 'basement', 'fireplace']) {
+          els[k].addEventListener('change', onChange);
+        }
+        els.areaMinRange.addEventListener('input', () => {
+          els.areaMinNum.value = els.areaMinRange.value;
+          renderFromForm();
+        });
+        els.areaMaxRange.addEventListener('input', () => {
+          els.areaMaxNum.value = els.areaMaxRange.value;
+          renderFromForm();
+        });
+        els.areaMinNum.addEventListener('input', () => {
+          syncRangeFromBox(els.areaMinNum, els.areaMinRange);
+          renderFromForm();
+        });
+        els.areaMaxNum.addEventListener('input', () => {
+          syncRangeFromBox(els.areaMaxNum, els.areaMaxRange);
+          renderFromForm();
+        });
+        for (const k of ['areaMinRange', 'areaMaxRange', 'areaMinNum', 'areaMaxNum']) {
           els[k].addEventListener('change', onChange);
         }
         // Read the Q7 to Q10 settings before anything writes the URL.
