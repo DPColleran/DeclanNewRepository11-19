@@ -6,6 +6,14 @@
   <title>College-Town Home Prices</title>
   <!-- An empty icon, so the browser doesn't log an error looking for favicon.ico -->
   <link rel="icon" href="data:,">
+  <script>
+    // Apply a saved theme before the page paints, so there is no flash. With no saved choice,
+    // the page follows the operating system's setting (see the prefers-color-scheme rules below).
+    try {
+      var savedTheme = localStorage.getItem('theme');
+      if (savedTheme === 'light' || savedTheme === 'dark') document.documentElement.setAttribute('data-theme', savedTheme);
+    } catch (e) { /* storage blocked: follow the operating system */ }
+  </script>
   <style>
     :root {
       color-scheme: light;
@@ -109,11 +117,27 @@
     .qchart .slope-same { stroke: var(--grid); stroke-width: 2; }
     .qchart .slope-moved { stroke: var(--bar); stroke-width: 2.5; }
     .qchart .slope-head { fill: var(--text-primary); font-size: 13px; font-weight: 600; }
+    .topbar { display: flex; justify-content: flex-end; }
+    .theme-toggle {
+      font: inherit;
+      font-size: 0.9375rem;
+      padding: 0.3rem 0.75rem;
+      border: 1px solid var(--grid);
+      border-radius: 4px;
+      background: var(--surface);
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+    .theme-toggle[aria-pressed="true"] { border-color: var(--bar); }
+    .theme-toggle:focus-visible { outline: 2px solid var(--bar); outline-offset: 2px; }
     footer { margin-top: 3rem; font-size: 0.875rem; color: var(--text-secondary); }
   </style>
 </head>
 <body>
   <main>
+    <div class="topbar">
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false">Dark mode</button>
+    </div>
     <h1>Home prices in college towns</h1>
     <p>Median sale price of homes sold in each city of the College-town home sales dataset.</p>
     <p class="note" id="rule">Loading data…</p>
@@ -370,6 +394,57 @@
         </div>
       </article>
     </section>
+
+    <section class="methods" id="methods" aria-labelledby="methods-heading">
+      <h2 id="methods-heading">Data and methods</h2>
+
+      <h3>Price rule</h3>
+      <p>A sale counts only when its sale price is from $10,000 to $5,000,000, with both ends included. A sale outside that range is never counted, even when a visitor types a higher or lower amount in a control.</p>
+      <p>The price rule applies to the key numbers, the home page chart and table, Q1, the valid-price ranking in Q3, Q4, Q5, Q6, Q7, Q8 and Q10. Three parts use all rows instead: Q2, the all-rows ranking in Q3, and Q9, which uses all rows with a sale date.</p>
+
+      <h3>Days on market</h3>
+      <p>Days on market is contract_date minus list_date, in days. It uses only sales with both dates. A blank date is never treated as zero, and sale_date is not used. Q5 uses sales inside the price rule. Q8 uses sales inside the visitor's price range.</p>
+
+      <h3>Medians, ties and campus areas</h3>
+      <p>Medians are used unless a question asks for a count or a mean. Q2 and Q3 use means where they ask for them. When two or more cities or campus areas tie, every tied name is reported. A campus area is the university column. A city is the city and state together.</p>
+
+      <h3>Shared addresses</h3>
+      <p>No row is removed because two sales share an address. listing_id is the key. Units in the same building share an address and have different parcel numbers.</p>
+
+      <h3>Missing values</h3>
+      <p>Each blank value is handled as described below. Garage, basement and fireplace values that are blank are shown as Unknown, not as No.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Rule or field</th><th scope="col" class="num">Rows</th></tr></thead>
+          <tbody id="methods-body"></tbody>
+        </table>
+      </div>
+      <ul>
+        <li><strong>beds:</strong> a blank bedroom count matches no chosen bedroom value. "Any" keeps the row in the filters.</li>
+        <li><strong>miles_to_campus:</strong> a blank distance is left out of Q10's median and count.</li>
+        <li><strong>sale_date:</strong> a blank date is left out of the year filter, Q4 and Q9. It is still counted in the other questions, which don't use the year.</li>
+        <li><strong>tax_annual_amount:</strong> a blank tax is left out of Q6.</li>
+        <li><strong>has_garage, has_basement, has_fireplace:</strong> 1 is Yes, 0 is No, and a blank is Unknown.</li>
+      </ul>
+
+      <h3>Chart types</h3>
+      <ul>
+        <li>Home page city chart: horizontal bars.</li>
+        <li>Q1: horizontal bars.</li>
+        <li>Q2: horizontal bars, percent gap.</li>
+        <li>Q3: slope chart of ranks.</li>
+        <li>Q4: horizontal bars, percent change.</li>
+        <li>Q5: horizontal bars.</li>
+        <li>Q6: horizontal bars, percent.</li>
+        <li>Q7: horizontal bars.</li>
+        <li>Q8: horizontal bars.</li>
+        <li>Q9: column chart by month.</li>
+        <li>Q10: two single-value displays (count and median miles).</li>
+      </ul>
+
+      <h3>Source</h3>
+      <p>College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
+    </section>
   </main>
   <footer>
     <p>Data: College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
@@ -430,7 +505,7 @@
         price: col('sale_price'), beds: col('beds'), garage: col('has_garage'),
         basement: col('has_basement'), fireplace: col('has_fireplace'),
         list: col('list_date'), contract: col('contract_date'), tax: col('tax_annual_amount'),
-        miles: col('miles_to_campus')
+        miles: col('miles_to_campus'), street: col('address_street'), zip: col('zipcode'), listing: col('listing_id')
       };
       const sales = [];
       for (const row of rows.slice(1)) {
@@ -447,7 +522,9 @@
           listDate: row[i.list] || '',
           contractDate: row[i.contract] || '',
           tax: row[i.tax] === '' ? null : Number(row[i.tax]),
-          miles: Number(row[i.miles]),
+          miles: row[i.miles] === '' ? null : Number(row[i.miles]), // null when not reported
+          address: [row[i.street], row[i.city], row[i.state], row[i.zip]].join('|'),
+          listingId: row[i.listing],
           month: row[i.date] ? Number(row[i.date].slice(5, 7)) : null // 1 to 12; null when sale_date is blank
         });
       }
@@ -713,12 +790,54 @@
     function computeQ10(all, campus, budget, minBeds) {
       const hi = Math.min(budget, PRICE_MAX);
       const miles = hi >= PRICE_MIN
-        ? all.filter(s => s.campus === campus && s.price >= PRICE_MIN && s.price <= hi && Number(s.beds) >= minBeds)
+        ? all.filter(s => s.campus === campus && s.price >= PRICE_MIN && s.price <= hi && Number(s.beds) >= minBeds
+              && s.miles !== null)
             .map(s => s.miles)
         : [];
       return { count: miles.length, median: miles.length ? median(miles) : null, hi };
     }
     // END QUESTION LOGIC 2
+
+    // BEGIN METHODS LOGIC
+    // Counts for the "Data and methods" section. Each count is taken from the rows in memory.
+    function computeMethods(all) {
+      const inRule = s => s.price >= PRICE_MIN && s.price <= PRICE_MAX;
+      const scoped = all.filter(inRule);
+      const groups = groupBy(all, s => s.address, s => s.listingId);
+      const shared = [...groups.values()].filter(v => v.length > 1);
+      const below = all.filter(s => s.price < PRICE_MIN).length;
+      const above = all.filter(s => s.price > PRICE_MAX).length;
+      const taxRule = s => s.tax !== null && s.tax > 0 && s.tax < 0.1 * s.price;
+      return [
+        ['All rows in the CSV', all.length],
+        ['Price rule: sales below $10,000 (excluded)', below],
+        ['Price rule: sales above $5,000,000 (excluded)', above],
+        ['Price rule: total excluded', below + above],
+        ['Price rule: sales inside the rule', scoped.length],
+        ['Days on market: rows with both dates', all.filter(s => s.listDate && s.contractDate).length],
+        ['Days on market: rows missing list or contract date (excluded from Q5 and Q8)',
+          all.filter(s => !(s.listDate && s.contractDate)).length],
+        ['Days on market: inside the rule with both dates', scoped.filter(s => s.listDate && s.contractDate).length],
+        ['Blank beds (left out of bedroom counts)', all.filter(s => s.beds === '').length],
+        ['Blank miles_to_campus (left out of Q10)', all.filter(s => s.miles === null).length],
+        ['Blank sale_date (left out of the year filter, Q4 and Q9)', all.filter(s => s.year === '').length],
+        ['Blank tax_annual_amount, all rows (left out of Q6)', all.filter(s => s.tax === null).length],
+        ['Blank has_garage (shown as Unknown)', all.filter(s => s.garage === 'unknown').length],
+        ['Blank has_basement (shown as Unknown)', all.filter(s => s.basement === 'unknown').length],
+        ['Blank has_fireplace (shown as Unknown)', all.filter(s => s.fireplace === 'unknown').length],
+        ['Q6: sales inside the rule with blank tax (excluded)', scoped.filter(s => s.tax === null).length],
+        ['Q6: sales inside the rule, tax of $0 or less (excluded)', scoped.filter(s => s.tax !== null && s.tax <= 0).length],
+        ['Q6: sales inside the rule, tax of 10% or more of price (excluded)',
+          scoped.filter(s => s.tax !== null && s.tax > 0 && s.tax >= 0.1 * s.price).length],
+        ['Q6: sales counted', scoped.filter(taxRule).length],
+        ['Q9: rows with a sale date (all rows, no price rule)', all.filter(s => s.month !== null).length],
+        ['Rows sharing an address with another row (kept, never removed)', shared.reduce((a, v) => a + v.length, 0)],
+        ['Distinct addresses those rows share', shared.length],
+        ['Campus areas in the data', new Set(all.map(s => s.campus).filter(c => c !== '')).size],
+        ['Cities in the data', new Set(all.map(s => s.city)).size]
+      ];
+    }
+    // END METHODS LOGIC
 
     const fmtMoney = n => '$' + Math.round(n).toLocaleString('en-US');
     const fmtInt = n => n.toLocaleString('en-US');
@@ -1354,6 +1473,11 @@
       drawDynamicCharts();
     }
 
+    // Data and methods: counts computed from the rows in memory.
+    function renderMethods() {
+      fillBody('methods-body', computeMethods(ALL).map(([label, value]) => [label, fmtInt(value)]));
+    }
+
     function renderKeyNumbers(stats, rangeEmpty) {
       if (stats.count === 0) {
         els.keyMedian.textContent = '—';
@@ -1428,6 +1552,7 @@
         render(start);
         renderQuestions();
         renderQ7_10();
+        renderMethods();
 
         let lastWidth = document.getElementById('chart').clientWidth;
         window.addEventListener('resize', () => {
@@ -1438,6 +1563,33 @@
       .catch(err => {
         document.getElementById('rule').textContent = 'Could not load the data: ' + err.message;
       });
+  </script>
+
+  <script>
+    // Light and dark mode. The choice is saved in this browser. Without a saved choice, the page follows
+    // the operating system. Charts and tables use theme colors from CSS, so they update without a redraw.
+    (function () {
+      const root = document.documentElement;
+      const btn = document.getElementById('theme-toggle');
+      const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+
+      const isDark = () => (root.dataset.theme ? root.dataset.theme === 'dark' : systemDark.matches);
+
+      function showState() {
+        btn.setAttribute('aria-pressed', String(isDark()));
+      }
+
+      btn.addEventListener('click', () => {
+        const next = isDark() ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        try { localStorage.setItem('theme', next); } catch (e) { /* storage blocked: the choice lasts this visit */ }
+        showState();
+      });
+
+      // When the operating system changes and there is no saved choice, the page follows it.
+      systemDark.addEventListener('change', showState);
+      showState();
+    })();
   </script>
 </body>
 </html>

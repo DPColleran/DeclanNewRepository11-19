@@ -80,7 +80,9 @@ def q10(rows, campus, budget, min_beds):
     matched = []
     if hi >= PRICE_MIN:
         matched = [s["miles"] for s in rows
-                   if s["campus"] == campus and PRICE_MIN <= s["price"] <= hi and s["beds"] >= min_beds]
+                   if s["campus"] == campus and PRICE_MIN <= s["price"] <= hi
+                   and s["beds"] is not None and s["beds"] >= min_beds
+                   and s["miles"] is not None]
     median_miles = statistics.median(matched) if matched else None
     return len(matched), median_miles, hi
 
