@@ -3,7 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>College-Town Home Prices</title>
+  <title>Home prices in college towns | College-town home sales</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
   <!-- An empty icon, so the browser doesn't log an error looking for favicon.ico -->
   <link rel="icon" href="data:,">
   <script>
@@ -24,6 +27,9 @@
       --grid: #e4e3df;
       --bar: #2a78d6;
       --bar-hover: #1f5fae;
+      --accent: #b94a0c;
+      --font-head: 'Fraunces', Georgia, serif;
+      --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
     }
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) {
@@ -34,6 +40,7 @@
         --grid: #3a3a37;
         --bar: #3987e5;
         --bar-hover: #6aa6ee;
+        --accent: #f59e5b;
       }
     }
     :root[data-theme="dark"] {
@@ -44,17 +51,23 @@
       --grid: #3a3a37;
       --bar: #3987e5;
       --bar-hover: #6aa6ee;
+      --accent: #f59e5b;
     }
     body {
       max-width: 48rem;
       margin: 0 auto;
       padding: 2rem 1rem;
-      font-family: system-ui, sans-serif;
+      font-family: var(--font-body);
       line-height: 1.5;
       background: var(--surface);
       color: var(--text-primary);
     }
+    h1, h2, h3 { font-family: var(--font-head); line-height: 1.2; }
+    h1 { font-size: 2rem; }
     .note { color: var(--text-secondary); }
+    .chart-title { font-weight: 600; margin: 1.25rem 0 0.25rem; }
+    .axis-label { color: var(--text-secondary); font-size: 0.8125rem; margin: 0.25rem 0 0; }
+    .empty-chart { color: var(--text-secondary); }
     .filters { margin: 1.5rem 0; }
     .filters-grid {
       display: grid;
@@ -107,6 +120,7 @@
     #chart svg { display: block; width: 100%; height: auto; overflow: visible; }
     #chart text { fill: var(--text-secondary); font-size: 12px; }
     #chart .bar { fill: var(--bar); }
+    #chart .bar.hl { fill: var(--accent); }
     #chart .row:hover .bar, #chart .row:focus .bar { fill: var(--bar-hover); }
     #chart .row:focus { outline: none; }
     #chart .gridline { stroke: var(--grid); stroke-width: 1; }
@@ -135,11 +149,11 @@
     .qchart text { fill: var(--text-secondary); font-size: 12px; }
     .qchart .qlabel { fill: var(--text-primary); font-size: 13px; }
     .qchart .qvalue { fill: var(--text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
-    .qchart .bar { fill: var(--text-secondary); fill-opacity: 0.45; }
-    .qchart .bar.hl { fill: var(--bar); fill-opacity: 1; }
+    .qchart .bar { fill: var(--bar); fill-opacity: 0.45; }
+    .qchart .bar.hl { fill: var(--accent); fill-opacity: 1; }
     .qchart .zero { stroke: var(--text-secondary); stroke-width: 1; }
     .qchart .slope-same { stroke: var(--grid); stroke-width: 2; }
-    .qchart .slope-moved { stroke: var(--bar); stroke-width: 2.5; }
+    .qchart .slope-moved { stroke: var(--accent); stroke-width: 2.5; }
     .qchart .slope-head { fill: var(--text-primary); font-size: 13px; font-weight: 600; }
     .topbar { display: flex; justify-content: flex-end; }
     .theme-toggle {
@@ -185,7 +199,7 @@
     </div>
     <h1>Home prices in college towns</h1>
     <p>Median sale price of homes sold in each city of the College-town home sales dataset.</p>
-    <p class="note" id="rule">Loading data…</p>
+    <p class="note" id="rule">Loading the sales data. This takes a few seconds.</p>
 
     <section class="filters" aria-labelledby="filters-heading">
       <h2 id="filters-heading">Filter the sales</h2>
@@ -267,6 +281,7 @@
     <figure>
       <figcaption>Median sale price by city</figcaption>
       <div id="chart" role="img" aria-label="Horizontal bar chart of median sale price by city. The same values are in the table below."></div>
+      <p class="axis-label">Median sale price (USD). Each bar is one city. The table below gives the same figures.</p>
       <div id="tooltip" hidden></div>
     </figure>
 
@@ -317,7 +332,9 @@
       <article class="question" id="q1">
         <h3>Q1. Which city has the highest median sale price?</h3>
         <p class="answer" id="q1-answer">Computing…</p>
+        <p class="chart-title">Median sale price by city, highest first</p>
         <div class="qchart" id="q1-chart" role="img" aria-label="Horizontal bar chart of median sale price for each city, highest to lowest. The top city is highlighted. The same values are in the table below."></div>
+        <p class="axis-label">Median sale price (USD). The top city is highlighted.</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th scope="col">City</th><th scope="col" class="num">Sales counted</th><th scope="col" class="num">Median sale price</th></tr></thead>
@@ -330,7 +347,9 @@
         <h3>Q2. Which city's mean is furthest above its median?</h3>
         <p class="note">Gap = (mean − median) ÷ median, using all rows.</p>
         <p class="answer" id="q2-answer">Computing…</p>
+        <p class="chart-title">Gap between mean and median, all rows</p>
         <div class="qchart" id="q2-chart" role="img" aria-label="Bar chart of the percent by which each city's mean sale price is above its median, using all rows. The largest gap is highlighted. The same values are in the table below."></div>
+        <p class="axis-label">Gap as a percent of the median. The largest gap is highlighted.</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th scope="col">City</th><th scope="col" class="num">Sales (all rows)</th><th scope="col" class="num">Mean sale price</th><th scope="col" class="num">Median sale price</th><th scope="col" class="num">Gap</th></tr></thead>
@@ -343,7 +362,9 @@
         <h3>Q3. How do city ranks by mean sale price change when invalid prices are removed?</h3>
         <p class="note">Rank 1 is the highest mean. Places gained (+) or lost (−) = rank with all rows minus rank with valid prices only.</p>
         <p class="answer" id="q3-answer">Computing…</p>
+        <p class="chart-title">Rank by mean sale price</p>
         <div class="qchart" id="q3-chart" role="img" aria-label="Slope chart showing each city's rank by mean sale price with all rows on the left and valid prices only on the right. Cities that change rank are highlighted. The same values are in the table below."></div>
+        <p class="axis-label">Rank, 1 is highest. Lines that change rank are highlighted.</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th scope="col">City</th><th scope="col" class="num">Mean, all rows</th><th scope="col" class="num">Rank, all rows</th><th scope="col" class="num">Mean, valid prices</th><th scope="col" class="num">Rank, valid prices</th><th scope="col" class="num">Places gained or lost</th></tr></thead>
@@ -355,7 +376,9 @@
       <article class="question" id="q4">
         <h3>Q4. How did median sale price change by campus area from 2024 to 2025?</h3>
         <p class="answer" id="q4-answer">Computing…</p>
+        <p class="chart-title">Change in median sale price, 2024 to 2025</p>
         <div class="qchart" id="q4-chart" role="img" aria-label="Bar chart of the percent change in median sale price from 2024 to 2025 for each campus area. The largest increase is highlighted. The same values are in the table below."></div>
+        <p class="axis-label">Percent change. The largest increase is highlighted.</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th scope="col">Campus area</th><th scope="col" class="num">Median 2024</th><th scope="col" class="num">Sales 2024</th><th scope="col" class="num">Median 2025</th><th scope="col" class="num">Sales 2025</th><th scope="col" class="num">Change</th></tr></thead>
@@ -368,7 +391,9 @@
         <h3>Q5. What is the median days on market by campus area?</h3>
         <p class="note">Days on market = contract date minus list date, for sales with both dates.</p>
         <p class="answer" id="q5-answer">Computing…</p>
+        <p class="chart-title">Median days on market by campus area</p>
         <div class="qchart" id="q5-chart" role="img" aria-label="Bar chart of median days on market for each campus area. The slowest is highlighted. The same values are in the table below."></div>
+        <p class="axis-label">Median days, contract date minus list date. The slowest is highlighted.</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th scope="col">Campus area</th><th scope="col" class="num">Sales with both dates</th><th scope="col" class="num">Median days on market</th></tr></thead>
@@ -381,7 +406,9 @@
         <h3>Q6. What is the tax burden by campus area?</h3>
         <p class="note">Tax burden = total annual property tax ÷ total sale price. Uses sales in the price scope with a tax amount above $0 and below 10% of the sale price.</p>
         <p class="answer" id="q6-answer">Computing…</p>
+        <p class="chart-title">Tax burden by campus area</p>
         <div class="qchart" id="q6-chart" role="img" aria-label="Bar chart of tax burden as a percent of total sale price for each campus area. The highest is highlighted. The same values are in the table below."></div>
+        <p class="axis-label">Total annual tax as a percent of total sale price. The highest is highlighted.</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th scope="col">Campus area</th><th scope="col" class="num">Sales counted</th><th scope="col" class="num">Total annual tax</th><th scope="col" class="num">Total sale price</th><th scope="col" class="num">Tax burden</th></tr></thead>
@@ -403,7 +430,9 @@
           </label>
         </div>
         <p class="answer" id="q7-answer">Computing…</p>
+        <p class="chart-title">Lowest median sale price by city, for a bedroom count</p>
         <div class="qchart" id="q7-chart" role="img" aria-label="Horizontal bar chart of median sale price by city for the chosen bedroom count, lowest first. The lowest city is highlighted. The same values are in the table below."></div>
+        <p class="axis-label">Median sale price (USD). The lowest is highlighted.</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th scope="col">City</th><th scope="col" class="num">Sales</th><th scope="col" class="num">Median sale price</th></tr></thead>
@@ -425,7 +454,9 @@
         </div>
         <p class="note" id="q8-range"></p>
         <p class="answer" id="q8-answer">Computing…</p>
+        <p class="chart-title">Shortest median days on market by city, for a price range</p>
         <div class="qchart" id="q8-chart" role="img" aria-label="Horizontal bar chart of median days on market by city, shortest first. The shortest is highlighted. The same values are in the table below."></div>
+        <p class="axis-label">Median days on market. The shortest is highlighted.</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th scope="col">City</th><th scope="col" class="num">Sales used</th><th scope="col" class="num">Median days on market</th></tr></thead>
@@ -447,7 +478,9 @@
         </div>
         <p class="answer" id="q9-answer">Computing…</p>
         <p class="note" id="q9-note" hidden></p>
+        <p class="chart-title">Sales by month</p>
         <div class="qchart" id="q9-chart" role="img" aria-label="Column chart of sales by month, January to December. The month with the most sales is highlighted. The same values are in the table below."></div>
+        <p class="axis-label">Sales in each month of sale. The busiest month is highlighted.</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th scope="col">Month</th><th scope="col" class="num">Sales</th></tr></thead>
@@ -1101,7 +1134,13 @@
       };
       const container = document.getElementById('chart');
       container.textContent = '';
-      if (cities.length === 0) return;
+      if (cities.length === 0) {
+        const msg = document.createElement('p');
+        msg.className = 'empty-chart';
+        msg.textContent = 'No cities have sales that match these filters. Try choosing “All” or “Any” for one of them.';
+        container.appendChild(msg);
+        return;
+      }
       // Draw at the container's real width so text stays 12px on phones too.
       const width = Math.max(300, container.clientWidth);
       const narrow = width < 500;
@@ -1188,6 +1227,15 @@
       for (const c of sortCities(cities, TSORT)) {
         const tr = document.createElement('tr');
         tr.innerHTML = `<td>${c.name}</td><td class="num">${fmtInt(c.count)}</td><td class="num">${fmtMoney(c.median)}</td>`;
+        tbody.appendChild(tr);
+      }
+      if (cities.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 3;
+        td.className = 'empty-chart';
+        td.textContent = 'No cities have sales that match these filters.';
+        tr.appendChild(td);
         tbody.appendChild(tr);
       }
       labelRows(tbody);
