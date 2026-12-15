@@ -7,9 +7,13 @@ Rules (the same as the page's key numbers):
 - Any narrower range leaves those sales out, and the output says how many were left out.
 - Both range ends are included. Values outside the data's bounds are clamped to them.
 
+Also prints the city table in the order the page's table uses for a sort setting (default: median,
+highest first; ties in name order).
+
 Run from the repository root:
-  python3 scripts/living_area_check.py                 # full default range
+  python3 scripts/living_area_check.py                              # full default range
   python3 scripts/living_area_check.py --min 1500 --max 2500
+  python3 scripts/living_area_check.py --min 1500 --max 2500 --sort city --dir asc
 """
 
 import argparse
@@ -22,6 +26,8 @@ def main():
     parser = argparse.ArgumentParser(description="Key numbers for a living-area range.")
     parser.add_argument("--min", type=float, default=None)
     parser.add_argument("--max", type=float, default=None)
+    parser.add_argument("--sort", choices=["city", "count", "median"], default="median")
+    parser.add_argument("--dir", choices=["asc", "desc"], default=None)
     args = parser.parse_args()
 
     rows = load()
@@ -46,6 +52,19 @@ def main():
     median_text = money(statistics.median(s["price"] for s in sales)) if sales else "no sales"
     print(f"Median sale price: {median_text}")
     print(f"Sales left out for a blank or zero living area: {count(left_out)}")
+
+    # City table, in the order the page's table uses. Ties on the sorted column are listed by name, A to Z.
+    groups = {}
+    for s in sales:
+        groups.setdefault(s["city"], []).append(s["price"])
+    rows = [{"name": k, "count": len(v), "median": statistics.median(v)} for k, v in groups.items()]
+    direction = args.dir or ("asc" if args.sort == "city" else "desc")
+    rows.sort(key=lambda r: r["name"])                       # name A to Z first, so ties keep that order
+    sort_field = "name" if args.sort == "city" else args.sort
+    rows.sort(key=lambda r: r[sort_field], reverse=(direction == "desc"))
+    print(f"City table sorted by {args.sort}, {direction}:")
+    for r in rows:
+        print(f"  {r['name']} | {count(r['count'])} | {money(r['median'])}")
 
 
 if __name__ == "__main__":

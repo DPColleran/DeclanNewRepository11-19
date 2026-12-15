@@ -79,6 +79,23 @@
     .area-row label { font-weight: 600; min-width: 4.5rem; }
     .area-row input[type="number"] { width: 9rem; }
     .area-row input[type="range"] { flex: 1 1 10rem; min-width: 0; width: auto; padding: 0; accent-color: var(--bar); }
+    .sort-btn {
+      font: inherit;
+      font-weight: 600;
+      color: var(--text-primary);
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    th.num .sort-btn { justify-content: flex-end; width: 100%; }
+    .sort-btn:focus-visible { outline: 2px solid var(--bar); outline-offset: 2px; }
+    .sort-icon path { fill: var(--text-secondary); opacity: 0.35; }
+    th[aria-sort="ascending"] .sort-icon .sort-up,
+    th[aria-sort="descending"] .sort-icon .sort-down { fill: var(--bar); opacity: 1; }
     .key { display: flex; flex-wrap: wrap; gap: 1.5rem 2.5rem; margin: 1.5rem 0 0; }
     .stat { display: flex; flex-direction: column; }
     .stat .label { color: var(--text-secondary); font-size: 0.9375rem; }
@@ -231,13 +248,14 @@
     </figure>
 
     <h2>Sales and median price by city</h2>
+    <p class="note">Click a column heading to sort this table. The chart above stays in median order and is not affected by the table sort.</p>
     <div class="table-wrap">
       <table id="city-table">
         <thead>
           <tr>
-            <th scope="col">City</th>
-            <th scope="col" class="num">Sales counted</th>
-            <th scope="col" class="num">Median sale price</th>
+            <th scope="col" aria-sort="none"><button type="button" class="sort-btn" data-sort="city">City<svg class="sort-icon" viewBox="0 0 10 14" width="10" height="14" aria-hidden="true" focusable="false"><path class="sort-up" d="M5 0 L10 6 H0 Z"/><path class="sort-down" d="M5 14 L10 8 H0 Z"/></svg></button></th>
+            <th scope="col" class="num" aria-sort="none"><button type="button" class="sort-btn" data-sort="count">Sales counted<svg class="sort-icon" viewBox="0 0 10 14" width="10" height="14" aria-hidden="true" focusable="false"><path class="sort-up" d="M5 0 L10 6 H0 Z"/><path class="sort-down" d="M5 14 L10 8 H0 Z"/></svg></button></th>
+            <th scope="col" class="num" aria-sort="none"><button type="button" class="sort-btn" data-sort="median">Median sale price<svg class="sort-icon" viewBox="0 0 10 14" width="10" height="14" aria-hidden="true" focusable="false"><path class="sort-up" d="M5 0 L10 6 H0 Z"/><path class="sort-down" d="M5 14 L10 8 H0 Z"/></svg></button></th>
           </tr>
         </thead>
         <tbody></tbody>
@@ -992,9 +1010,26 @@
       };
     }
 
+    // Table sort. The default is median, highest first, and it is left out of the URL.
+    const DEFAULT_TSORT = { key: 'median', dir: 'desc' };
+    let TSORT = { ...DEFAULT_TSORT };
+    let LAST_CITIES = [];
+
+    function tsortFromURL(params) {
+      const key = params.get('sort');
+      if (!['city', 'count', 'median'].includes(key)) return { ...DEFAULT_TSORT };
+      const dirParam = params.get('dir');
+      const dir = ['asc', 'desc'].includes(dirParam) ? dirParam : (key === 'city' ? 'asc' : 'desc');
+      return { key, dir };
+    }
+
     // Writes the main filters and the Q7 to Q10 settings that differ from their defaults.
     function writeURL(f) {
       const params = new URLSearchParams(filtersToQuery(f));
+      if (TSORT.key !== DEFAULT_TSORT.key || TSORT.dir !== DEFAULT_TSORT.dir) {
+        params.set('sort', TSORT.key);
+        params.set('dir', TSORT.dir);
+      }
       for (const k of Object.keys(Q_DEFAULTS)) {
         if (String(QS[k]) !== String(Q_DEFAULTS[k])) params.set(k, String(QS[k]));
       }
@@ -1078,14 +1113,44 @@
       container.appendChild(svg);
     }
 
+    // Sorts a copy of the city rows. Ties on the sorted column are listed by name, A to Z, in either direction.
+    function sortCities(cities, sort) {
+      const dir = sort.dir === 'asc' ? 1 : -1;
+      const value = { city: c => c.name, count: c => c.count, median: c => c.median }[sort.key];
+      return [...cities].sort((a, b) => {
+        const va = value(a), vb = value(b);
+        const c = typeof va === 'string' ? va.localeCompare(vb, 'en') : va - vb;
+        return c !== 0 ? c * dir : a.name.localeCompare(b.name, 'en');
+      });
+    }
+
+    function updateSortHeaders() {
+      document.querySelectorAll('#city-table .sort-btn').forEach(btn => {
+        const active = btn.dataset.sort === TSORT.key;
+        btn.closest('th').setAttribute('aria-sort',
+          active ? (TSORT.dir === 'asc' ? 'ascending' : 'descending') : 'none');
+      });
+    }
+
     function fillTable(cities) {
+      LAST_CITIES = cities;
       const tbody = document.querySelector('#city-table tbody');
       tbody.textContent = '';
-      for (const c of cities) {
+      for (const c of sortCities(cities, TSORT)) {
         const tr = document.createElement('tr');
         tr.innerHTML = `<td>${c.name}</td><td class="num">${fmtInt(c.count)}</td><td class="num">${fmtMoney(c.median)}</td>`;
         tbody.appendChild(tr);
       }
+      updateSortHeaders();
+    }
+
+    // Clicking a heading sorts by that column. Clicking the same heading again reverses the order.
+    function onSortClick(key) {
+      TSORT = TSORT.key === key
+        ? { key, dir: TSORT.dir === 'asc' ? 'desc' : 'asc' }
+        : { key, dir: key === 'city' ? 'asc' : 'desc' };
+      fillTable(LAST_CITIES);
+      writeURL(current);
     }
 
     // ---- Q1 to Q6 on the page ----
@@ -1655,6 +1720,10 @@
         for (const id of ['q7-beds', 'q8-min', 'q8-max', 'q9-city', 'q9-year', 'q10-campus', 'q10-budget', 'q10-beds']) {
           qEl(id).addEventListener('change', onQChange);
         }
+        TSORT = tsortFromURL(new URLSearchParams(location.search));
+        document.querySelectorAll('#city-table .sort-btn').forEach(btn => {
+          btn.addEventListener('click', () => onSortClick(btn.dataset.sort));
+        });
         const start = filtersFromURL(new URLSearchParams(location.search), OPTIONS);
         showFilters(start);
         render(start);
