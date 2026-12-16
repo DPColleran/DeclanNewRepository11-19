@@ -1,7 +1,8 @@
 """Compare two cities or two campus areas, as the home page's comparison does. Prints only the results.
 
 Uses the shared loader in scripts/q1_q6.py. Uses the price rule ($10,000 to $5,000,000, both ends included).
-Optional --year limits the sales to one sale year, the same way the year filter does. Other filters are off.
+Optional --year and --beds limit the sales the same way the year and bedroom filters do. The City and Campus
+filters never apply to the comparison, because the comparison itself chooses those.
 
 Run from the repository root:
   python3 scripts/compare_places.py --type city --a "Ann Arbor, MI" --b "Madison, WI"
@@ -25,12 +26,15 @@ def main():
     parser.add_argument("--a", required=True)
     parser.add_argument("--b", required=True)
     parser.add_argument("--year", default=None)
+    parser.add_argument("--beds", type=int, default=None)
     args = parser.parse_args()
 
     key = "city" if args.type == "city" else "campus"
     sales = [s for s in load() if PRICE_MIN <= s["price"] <= PRICE_MAX]
     if args.year is not None:
         sales = [s for s in sales if s["year"] == args.year]
+    if args.beds is not None:
+        sales = [s for s in sales if s["beds"] == args.beds]
 
     def stats(name):
         prices = [s["price"] for s in sales if s[key] == name]

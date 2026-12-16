@@ -332,7 +332,7 @@
     </div>
     <section class="compare" id="compare" aria-labelledby="compare-heading">
       <h2 id="compare-heading">Compare two places</h2>
-      <p class="note">Uses the sales that match the filters above, including the price rule and the living-area range.</p>
+      <p class="note">Uses the sales that match the filters above, including the price rule and the living-area range. When comparing cities, the City filter does not apply. When comparing campus areas, the Campus filter does not apply.</p>
       <div class="filters-grid filters">
         <label>Compare
           <select id="cmp-type">
@@ -1980,7 +1980,10 @@
       const cities = citySummaries(sales);
       drawChart(cities);
       fillTable(cities);
-      renderCompare(none ? [] : sales);
+      // Comparing cities ignores the City filter; comparing campus areas ignores the Campus filter.
+      // Every other filter still applies.
+      const cmpFilters = CMP.type === 'campus' ? { ...f, campus: 'all' } : { ...f, city: 'all' };
+      renderCompare(none ? [] : filterSales(ALL, cmpFilters));
       styleMarkers(f.city);
       if (qEl('show-all-cities')) qEl('show-all-cities').disabled = f.city === 'all';
       writeURL(f);
