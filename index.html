@@ -97,6 +97,22 @@
     .map-section { margin: 1.5rem 0; }
     .city-map { height: 22rem; width: 100%; border: 1px solid var(--grid); border-radius: 6px; margin-top: 0.5rem; }
     .leaflet-container { font-family: var(--font-body); }
+    /* Dark mode: the same OpenStreetMap tiles, inverted so they read on a dark page. */
+    .city-map.map-dark .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.95); }
+    .city-map.map-dark { background: #1a1a19; }
+    .map-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
+    .map-actions .note { margin: 0.5rem 0; }
+    .map-reset {
+      font: inherit;
+      padding: 0.35rem 0.8rem;
+      border: 1px solid var(--grid);
+      border-radius: 4px;
+      background: var(--surface);
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+    .map-reset:disabled { opacity: 0.55; cursor: default; }
+    .map-reset:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .sort-btn {
       font: inherit;
       font-weight: 600;
@@ -209,6 +225,10 @@
       <h2 id="map-heading">Where the cities are</h2>
       <p class="note">Each marker sits at the median location of a city's sales, and shows the city's median sale price. Sales use the price scope, and the map does not change with the filters below.</p>
       <div id="city-map" class="city-map" role="region" aria-label="Map of the 18 cities. Each marker shows the city name and its median sale price."></div>
+      <div class="map-actions">
+        <p class="note">Each marker is placed at the median location of that city's sales.</p>
+        <button type="button" class="map-reset" id="show-all-cities">Show all cities</button>
+      </div>
       <p class="note" id="map-note" hidden></p>
     </section>
 
@@ -1745,29 +1765,73 @@
       })).sort((a, b) => a.name.localeCompare(b.name, 'en'));
     }
 
+    // Map state. The tiles and marker colours follow the theme, and a clicked marker sets the City filter.
+    let MAP = null;
+    const MAP_MARKERS = new Map();
+
+    function isDarkTheme() {
+      const t = document.documentElement.dataset.theme;
+      return t ? t === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+    }
+
+    // Marker colours come from the theme tokens, so they match the charts in both modes.
+    function styleMarkers(selected) {
+      if (!MAP) return;
+      const cs = getComputedStyle(document.documentElement);
+      const bar = cs.getPropertyValue('--bar').trim(), accent = cs.getPropertyValue('--accent').trim();
+      for (const [name, m] of MAP_MARKERS) {
+        const on = name === selected;
+        m.setStyle({
+          color: on ? accent : bar,
+          fillColor: on ? accent : bar,
+          radius: on ? 11 : 8,
+          weight: on ? 3 : 2,
+          fillOpacity: 0.85
+        });
+      }
+    }
+
+    function applyMapTheme() {
+      if (!MAP) return;
+      qEl('city-map').classList.toggle('map-dark', isDarkTheme());
+      styleMarkers(current.city);
+    }
+
+    // Choosing a city from the map or the button sets the City filter and updates everything on the page.
+    function selectCity(name) {
+      els.city.value = name;
+      onChange();
+    }
+
     function renderMap() {
       const note = qEl('map-note');
       if (typeof L === 'undefined') {
         note.hidden = false;
         note.textContent = 'The map could not load, because the mapping library did not download. The city table below has the same figures.';
+        qEl('show-all-cities').disabled = true;
         return;
       }
       const cities = computeCityMap(ALL);
-      const map = L.map('city-map', { scrollWheelZoom: false });
+      MAP = L.map('city-map', { scrollWheelZoom: false });
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 18,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-      }).addTo(map);
-      const layer = L.featureGroup();
+      }).addTo(MAP);
+      const group = L.featureGroup();
       for (const c of cities) {
         const text = `${c.name}: median ${fmtMoney(c.median)}`;
-        L.marker([c.lat, c.lon], { title: text, alt: text })
+        const m = L.circleMarker([c.lat, c.lon], { radius: 8 })
           .bindTooltip(text)
           .bindPopup(`<strong>${c.name}</strong><br>Median sale price ${fmtMoney(c.median)}<br>${fmtInt(c.count)} sales`)
-          .addTo(layer);
+          .on('click', () => selectCity(c.name));
+        MAP_MARKERS.set(c.name, m);
+        m.addTo(group);
       }
-      layer.addTo(map);
-      map.fitBounds(layer.getBounds().pad(0.15));
+      group.addTo(MAP);
+      MAP.fitBounds(group.getBounds().pad(0.15));
+      applyMapTheme();
+      document.addEventListener('themechange', applyMapTheme);
+      qEl('show-all-cities').addEventListener('click', () => selectCity('all'));
     }
 
     // ---- Insights: the $10,000 floor, before and after, for four cities ----
@@ -1917,6 +1981,8 @@
       drawChart(cities);
       fillTable(cities);
       renderCompare(none ? [] : sales);
+      styleMarkers(f.city);
+      if (qEl('show-all-cities')) qEl('show-all-cities').disabled = f.city === 'all';
       writeURL(f);
     }
 
@@ -2057,6 +2123,7 @@
       // The label names the mode the button will switch to.
       function showState() {
         btn.textContent = isDark() ? 'Light Mode' : 'Dark Mode';
+        document.dispatchEvent(new Event('themechange'));
       }
 
       btn.addEventListener('click', () => {
